@@ -30,12 +30,55 @@ public class RoomService {
 
   @Transactional(readOnly = true)
   public Page<PublicRoom> publicRooms(int page, int size) {
+    return publicRooms(page, size, null, null, null, null, false, "newest");
+  }
+
+  @Transactional(readOnly = true)
+  public Page<PublicRoom> publicRooms(
+      int page,
+      int size,
+      String keyword,
+      String area,
+      Long minRent,
+      Long maxRent,
+      boolean availableOnly,
+      String sort) {
+    if (page < 0
+        || size < 1
+        || size > 30
+        || (minRent != null && minRent < 0)
+        || (maxRent != null && maxRent < 0)
+        || (minRent != null && maxRent != null && minRent > maxRent)) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid room search parameters");
+    }
+    String cleanKeyword = blankToNull(keyword);
+    String cleanArea = blankToNull(area);
+    if ((cleanKeyword != null && cleanKeyword.length() > 100)
+        || (cleanArea != null && cleanArea.length() > 100)) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Search text is too long");
+    }
+    Sort ordering =
+        switch (sort) {
+          case "newest" -> Sort.by("createdAt").descending();
+          case "price_asc" -> Sort.by("rentVnd").ascending().and(Sort.by("createdAt").descending());
+          case "price_desc" ->
+              Sort.by("rentVnd").descending().and(Sort.by("createdAt").descending());
+          default ->
+              throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid sort order");
+        };
     return rooms
-        .findByListingStatusAndVisibleTrue(
-            "APPROVED",
-            PageRequest.of(
-                Math.max(0, page), Math.clamp(size, 1, 30), Sort.by("createdAt").descending()))
+        .searchPublic(
+            cleanKeyword,
+            cleanArea,
+            minRent,
+            maxRent,
+            availableOnly,
+            PageRequest.of(page, size, ordering))
         .map(this::publicDto);
+  }
+
+  private String blankToNull(String value) {
+    return value == null || value.isBlank() ? null : value.trim();
   }
 
   @Transactional(readOnly = true)
@@ -59,6 +102,16 @@ public class RoomService {
         .map(this::managedDto);
   }
 
+  @Transactional(readOnly = true)
+  public Page<ManagedRoom> pendingRooms(int page, int size) {
+    return rooms
+        .findByListingStatus(
+            "PENDING_REVIEW",
+            PageRequest.of(
+                Math.max(0, page), Math.clamp(size, 1, 30), Sort.by("createdAt").descending()))
+        .map(this::managedDto);
+  }
+
   @Transactional
   public ManagedRoom create(String email, CreateRoom request) {
     Property property =
@@ -76,6 +129,12 @@ public class RoomService {
             request.maxOccupancy(),
             request.rentVnd(),
             request.depositVnd());
+    room.description = request.description().trim();
+    room.electricityVnd = request.electricityVnd();
+    room.waterVnd = request.waterVnd();
+    room.internetVnd = request.internetVnd();
+    room.serviceVnd = request.serviceVnd();
+    room.parkingVnd = request.parkingVnd();
     return managedDto(rooms.save(room));
   }
 
@@ -98,9 +157,32 @@ public class RoomService {
     if (!"PENDING_REVIEW".equals(room.listingStatus)) {
       throw new ResponseStatusException(HttpStatus.CONFLICT, "Invalid listing transition");
     }
+    if (room.description.isBlank()
+        || room.electricityVnd == null
+        || room.waterVnd == null
+        || room.internetVnd == null
+        || room.serviceVnd == null
+        || room.parkingVnd == null) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "Room description and fees are required");
+    }
     room.listingStatus = "APPROVED";
     room.visible = true;
     room.moderationReason = null;
+    room.updatedAt = java.time.Instant.now();
+    return managedDto(room);
+  }
+
+  @Transactional
+  public ManagedRoom reject(UUID id, String reason) {
+    Room room =
+        rooms.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    if (!"PENDING_REVIEW".equals(room.listingStatus)) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "Invalid listing transition");
+    }
+    room.listingStatus = "REJECTED";
+    room.visible = false;
+    room.moderationReason = reason.trim();
     room.updatedAt = java.time.Instant.now();
     return managedDto(room);
   }
@@ -123,11 +205,17 @@ public class RoomService {
     return new PublicRoom(
         room.id,
         room.title,
+        room.description,
         room.roomType,
         room.sizeM2,
         room.maxOccupancy,
         room.rentVnd,
         room.depositVnd,
+        room.electricityVnd,
+        room.waterVnd,
+        room.internetVnd,
+        room.serviceVnd,
+        room.parkingVnd,
         property.area,
         property.address,
         room.occupancyStatus,
@@ -139,9 +227,16 @@ public class RoomService {
         room.id,
         room.propertyId,
         room.title,
+        room.description,
         room.roomType,
         room.sizeM2,
         room.rentVnd,
+        room.depositVnd,
+        room.electricityVnd,
+        room.waterVnd,
+        room.internetVnd,
+        room.serviceVnd,
+        room.parkingVnd,
         room.listingStatus,
         room.occupancyStatus,
         room.verificationStatus,

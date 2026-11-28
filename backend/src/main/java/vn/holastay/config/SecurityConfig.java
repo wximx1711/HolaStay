@@ -44,7 +44,13 @@ public class SecurityConfig {
                 .accessDeniedHandler(
                     (request, response, exception) ->
                         response.sendError(HttpStatus.FORBIDDEN.value())));
-    http.logout(logout -> logout.logoutUrl("/api/v1/auth/logout"));
+    http.logout(
+        logout ->
+            logout
+                .logoutUrl("/api/v1/auth/logout")
+                .logoutSuccessHandler(
+                    (request, response, authentication) ->
+                        response.setStatus(HttpStatus.NO_CONTENT.value())));
     http.sessionManagement(
         session -> session.sessionFixation(fixation -> fixation.changeSessionId()));
     http.headers(Customizer.withDefaults());

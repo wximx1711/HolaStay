@@ -20,8 +20,15 @@ public class PublicRoomController {
 
   @GetMapping
   public Page<PublicRoom> list(
-      @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "12") int size) {
-    return service.publicRooms(page, size);
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "12") int size,
+      @RequestParam(required = false) String keyword,
+      @RequestParam(required = false) String area,
+      @RequestParam(required = false) Long minRent,
+      @RequestParam(required = false) Long maxRent,
+      @RequestParam(defaultValue = "false") boolean availableOnly,
+      @RequestParam(defaultValue = "newest") String sort) {
+    return service.publicRooms(page, size, keyword, area, minRent, maxRent, availableOnly, sort);
   }
 
   @GetMapping("/{id}")

@@ -29,13 +29,15 @@ class RoomHttpSecurityTest {
 
   @Test
   void guestCanReadPublicList() throws Exception {
-    when(rooms.publicRooms(0, 12)).thenReturn(Page.empty());
+    when(rooms.publicRooms(0, 12, null, null, null, null, false, "newest"))
+        .thenReturn(Page.empty());
     mvc.perform(get("/api/v1/rooms")).andExpect(status().isOk());
   }
 
   @Test
   void guestCannotAccessLandlordOrAdmin() throws Exception {
     mvc.perform(get("/api/v1/landlord/rooms")).andExpect(status().isUnauthorized());
+    mvc.perform(get("/api/v1/admin/rooms")).andExpect(status().isUnauthorized());
     mvc.perform(
             post("/api/v1/admin/rooms/00000000-0000-0000-0000-000000000001/approve").with(csrf()))
         .andExpect(status().isUnauthorized());
@@ -43,6 +45,8 @@ class RoomHttpSecurityTest {
 
   @Test
   void landlordCannotApproveRoom() throws Exception {
+    mvc.perform(get("/api/v1/admin/rooms").with(user("landlord").roles("LANDLORD")))
+        .andExpect(status().isForbidden());
     mvc.perform(
             post("/api/v1/admin/rooms/00000000-0000-0000-0000-000000000001/approve")
                 .with(user("landlord").roles("LANDLORD"))
@@ -54,5 +58,11 @@ class RoomHttpSecurityTest {
   void mutationRequiresCsrf() throws Exception {
     mvc.perform(post("/api/v1/landlord/rooms").with(user("landlord").roles("LANDLORD")))
         .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void logoutReturnsNoContent() throws Exception {
+    mvc.perform(post("/api/v1/auth/logout").with(user("landlord").roles("LANDLORD")).with(csrf()))
+        .andExpect(status().isNoContent());
   }
 }

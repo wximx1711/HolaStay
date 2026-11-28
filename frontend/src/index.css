@@ -2,65 +2,75 @@
 
 @theme {
   /* Brand Core Palette */
-  --color-warm-cream: #F5DDB9;
-  --color-terracotta: #963C08;
-  --color-terracotta-hover: #7E3105;
-  --color-terracotta-light: #B44A0D;
+  --color-warm-cream: #f5ddb9;
+  --color-terracotta: #963c08;
+  --color-terracotta-hover: #7e3105;
+  --color-terracotta-light: #b44a0d;
   --color-olive: #606439;
-  --color-olive-hover: #4D512C;
-  --color-olive-light: #83894E;
-  --color-olive-bg: #F3F5E7;
-  --color-warm-orange: #E87916;
-  --color-warm-orange-hover: #CF660A;
-  --color-soft-ivory: #FFF8EC;
-  --color-soft-ivory-light: #FFFCF5;
+  --color-olive-hover: #4d512c;
+  --color-olive-light: #83894e;
+  --color-olive-bg: #f3f5e7;
+  --color-warm-orange: #e87916;
+  --color-warm-orange-hover: #cf660a;
+  --color-soft-ivory: #fff8ec;
+  --color-soft-ivory-light: #fffcf5;
   --color-dark-espresso: #382619;
-  --color-espresso-dark: #23160D;
-  --color-espresso-card: #2E1F14;
-  --color-espresso-border: #4D3828;
-  --color-espresso-muted: #8C7765;
+  --color-espresso-dark: #23160d;
+  --color-espresso-card: #2e1f14;
+  --color-espresso-border: #4d3828;
+  --color-espresso-muted: #8c7765;
 
   /* Remap legacy teal scale to Terracotta & Warm Orange so legacy teal utilities adopt the brand */
-  --color-teal-50: #FFF9F2;
-  --color-teal-100: #FCEBD2;
-  --color-teal-200: #F7D8B0;
-  --color-teal-300: #E6B57E;
-  --color-teal-400: #C2702E;
-  --color-teal-500: #E87916;
-  --color-teal-600: #963C08;
-  --color-teal-700: #7E3105;
+  --color-teal-50: #fff9f2;
+  --color-teal-100: #fcebd2;
+  --color-teal-200: #f7d8b0;
+  --color-teal-300: #e6b57e;
+  --color-teal-400: #c2702e;
+  --color-teal-500: #e87916;
+  --color-teal-600: #963c08;
+  --color-teal-700: #7e3105;
   --color-teal-800: #652604;
   --color-teal-900: #382619;
-  --color-teal-950: #23160D;
+  --color-teal-950: #23160d;
 
   /* Remap legacy emerald to Olive Green */
-  --color-emerald-50: #F5F6EB;
-  --color-emerald-100: #E9EBD3;
-  --color-emerald-200: #D2D6A5;
-  --color-emerald-300: #B5BC74;
-  --color-emerald-400: #8B914F;
+  --color-emerald-50: #f5f6eb;
+  --color-emerald-100: #e9ebd3;
+  --color-emerald-200: #d2d6a5;
+  --color-emerald-300: #b5bc74;
+  --color-emerald-400: #8b914f;
   --color-emerald-500: #606439;
-  --color-emerald-600: #4F532E;
-  --color-emerald-700: #3E4124;
-  --color-emerald-800: #2E301A;
-  --color-emerald-900: #1F2011;
-  --color-emerald-950: #14150A;
+  --color-emerald-600: #4f532e;
+  --color-emerald-700: #3e4124;
+  --color-emerald-800: #2e301a;
+  --color-emerald-900: #1f2011;
+  --color-emerald-950: #14150a;
 }
 
 @layer base {
   :root {
-    --brand-cream: #F5DDB9;
-    --brand-terracotta: #963C08;
+    --brand-cream: #f5ddb9;
+    --brand-terracotta: #963c08;
     --brand-olive: #606439;
-    --brand-orange: #E87916;
-    --brand-ivory: #FFF8EC;
+    --brand-orange: #e87916;
+    --brand-ivory: #fff8ec;
     --brand-espresso: #382619;
   }
 
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    font-family:
+      "Plus Jakarta Sans",
+      system-ui,
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      Oxygen,
+      Ubuntu,
+      Cantarell,
+      sans-serif;
     color: #382619;
-    background-color: #F5DDB9;
+    background-color: #f5ddb9;
     overflow-x: hidden;
   }
 }
@@ -71,14 +81,14 @@
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #F5DDB9;
+  background: #f5ddb9;
 }
 ::-webkit-scrollbar-thumb {
-  background: #D8A571;
+  background: #d8a571;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #963C08;
+  background: #963c08;
 }
 
 /* Leaflet Map overrides for custom sleek UI */
@@ -93,9 +103,11 @@
   padding: 0;
   border-radius: 1rem;
   overflow: hidden;
-  box-shadow: 0 20px 25px -5px rgba(56, 38, 25, 0.15), 0 8px 10px -6px rgba(56, 38, 25, 0.1);
-  border: 1px solid #ECCB9D;
-  background-color: #FFF8EC;
+  box-shadow:
+    0 20px 25px -5px rgba(56, 38, 25, 0.15),
+    0 8px 10px -6px rgba(56, 38, 25, 0.1);
+  border: 1px solid #eccb9d;
+  background-color: #fff8ec;
 }
 .leaflet-popup-content {
   margin: 0 !important;

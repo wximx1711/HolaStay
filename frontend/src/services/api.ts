@@ -1,0 +1,157 @@
+﻿export type Role = "LANDLORD" | "ADMIN";
+export type Account = { email: string; displayName: string; role: Role };
+export type Page<T> = {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+};
+export type PublicRoom = {
+  id: string;
+  title: string;
+  description: string;
+  roomType: string;
+  sizeM2: number;
+  maxOccupancy: number;
+  rentVnd: number;
+  depositVnd: number;
+  electricityVnd: number;
+  waterVnd: number;
+  internetVnd: number;
+  serviceVnd: number;
+  parkingVnd: number;
+  area: string;
+  address: string;
+  occupancyStatus: string;
+  verificationStatus: string;
+};
+export type ManagedRoom = {
+  id: string;
+  propertyId: string;
+  title: string;
+  description: string;
+  roomType: string;
+  sizeM2: number;
+  rentVnd: number;
+  depositVnd: number;
+  electricityVnd: number | null;
+  waterVnd: number | null;
+  internetVnd: number | null;
+  serviceVnd: number | null;
+  parkingVnd: number | null;
+  listingStatus: string;
+  occupancyStatus: string;
+  verificationStatus: string;
+  visible: boolean;
+  moderationReason: string | null;
+};
+export type Property = {
+  id: string;
+  name: string;
+  address: string;
+  area: string;
+};
+
+const base = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const method = init.method?.toUpperCase() || "GET";
+  const headers = new Headers(init.headers);
+  if (init.body) headers.set("Content-Type", "application/json");
+  if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
+    const csrf = await fetch(`${base}/api/v1/auth/csrf`, {
+      credentials: "include",
+    });
+    if (!csrf.ok)
+      throw new ApiError(csrf.status, "Không thể khởi tạo phiên bảo mật.");
+    const token = (await csrf.json()) as { headerName: string; token: string };
+    headers.set(token.headerName, token.token);
+  }
+  const response = await fetch(`${base}${path}`, {
+    ...init,
+    credentials: "include",
+    headers,
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as {
+      detail?: string;
+      title?: string;
+    };
+    throw new ApiError(
+      response.status,
+      body.detail || body.title || `Yêu cầu thất bại (${response.status}).`,
+    );
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json() as Promise<T>;
+}
+
+export const api = {
+  rooms: (params: URLSearchParams) =>
+    request<Page<PublicRoom>>(`/api/v1/rooms?${params}`),
+  room: (id: string) =>
+    request<PublicRoom>(`/api/v1/rooms/${encodeURIComponent(id)}`),
+  me: () => request<Account>("/api/v1/auth/me"),
+  login: (email: string, password: string) =>
+    request<Account>("/api/v1/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    }),
+  register: (email: string, password: string, displayName: string) =>
+    request<Account>("/api/v1/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ email, password, displayName }),
+    }),
+  logout: () => request<void>("/api/v1/auth/logout", { method: "POST" }),
+  properties: () => request<Property[]>("/api/v1/landlord/properties"),
+  createProperty: (data: { name: string; address: string; area: string }) =>
+    request<Property>("/api/v1/landlord/properties", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  ownedRooms: () => request<Page<ManagedRoom>>("/api/v1/landlord/rooms"),
+  createRoom: (data: {
+    propertyId: string;
+    title: string;
+    description: string;
+    roomType: string;
+    sizeM2: number;
+    maxOccupancy: number;
+    rentVnd: number;
+    depositVnd: number;
+    electricityVnd: number;
+    waterVnd: number;
+    internetVnd: number;
+    serviceVnd: number;
+    parkingVnd: number;
+  }) =>
+    request<ManagedRoom>("/api/v1/landlord/rooms", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  submitRoom: (id: string) =>
+    request<ManagedRoom>(
+      `/api/v1/landlord/rooms/${encodeURIComponent(id)}/submit`,
+      { method: "POST" },
+    ),
+  pendingRooms: () => request<Page<ManagedRoom>>("/api/v1/admin/rooms"),
+  approveRoom: (id: string) =>
+    request<ManagedRoom>(
+      `/api/v1/admin/rooms/${encodeURIComponent(id)}/approve`,
+      { method: "POST" },
+    ),
+  rejectRoom: (id: string, reason: string) =>
+    request<ManagedRoom>(
+      `/api/v1/admin/rooms/${encodeURIComponent(id)}/reject`,
+      { method: "POST", body: JSON.stringify({ reason }) },
+    ),
+};

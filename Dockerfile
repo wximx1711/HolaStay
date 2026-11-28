@@ -5,6 +5,8 @@ RUN npm ci
 COPY frontend/tsconfig*.json frontend/vite.config.ts frontend/index.html ./
 COPY frontend/public ./public
 COPY frontend/src ./src
+COPY scripts ./scripts
+RUN test ! -f scripts/DEPLOYMENT_BLOCKED || (echo 'Local product workflows are incomplete' >&2; exit 1)
 RUN test ! -f src/data/initialRooms.ts || (echo 'Legacy frontend must be removed before deployment' >&2; exit 1)
 RUN npm run build
 
