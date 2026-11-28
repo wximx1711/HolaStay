@@ -1,0 +1,19 @@
+export const money = (value: number) =>
+  new Intl.NumberFormat("vi-VN").format(value) + " ₫";
+const statusLabel: Record<string, string> = {
+  AVAILABLE: "Còn phòng",
+  RESERVED: "Đã đặt chỗ",
+  OCCUPIED: "Đã thuê",
+  UNAVAILABLE: "Tạm ngưng",
+  DRAFT: "Bản nháp",
+  PENDING_REVIEW: "Chờ duyệt",
+  APPROVED: "Đã duyệt",
+  REJECTED: "Bị từ chối",
+  SUSPENDED: "Tạm ngưng",
+  ARCHIVED: "Đã lưu trữ",
+  UNVERIFIED: "Chưa xác minh",
+  VERIFIED: "Đã xác minh",
+};
+export const label = (value: string) => statusLabel[value] || value;
+export const message = (error: unknown) =>
+  error instanceof Error ? error.message : "Đã xảy ra lỗi. Vui lòng thử lại.";
