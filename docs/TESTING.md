@@ -22,3 +22,5 @@ MinhHT checkpoint: eight backend tests now pass, including four MVC security tes
 | Combined deployment | BLOCKED | `scripts/DEPLOYMENT_BLOCKED` safety gate |
 
 The Edge smoke confirms only static UI rendering. It does not prove API or database behavior. Manual browser acceptance is pending a PostgreSQL installation and development seed.
+
+Fresh-clone check: commit `f7bf8c5` cloned locally, then `npm ci`, frontend build/lint and backend Maven verify passed. This proves source checkout reproducibility for builds; it does not prove startup or business E2E without PostgreSQL.

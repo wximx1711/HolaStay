@@ -40,3 +40,4 @@
 - PostgreSQL/psql/Docker are absent and localhost:5432 is closed. README now documents a direct Windows PostgreSQL setup without Docker. No PostgreSQL software was installed.
 - Market review: inspected public home pages of PhongTro123, Nhà Tốt, Batdongsan.com.vn and Trọ Hòa Lạc. Used a simple search/filter/price hierarchy appropriate to HolaStay; no content or personal data copied.
 - Final verification for this checkpoint: `frontend/npm run format:check`, `typecheck`, `lint`, `build`, and production `npm audit` all passed; audit found 0 vulnerabilities. `backend/mvnw.cmd verify` passed 14/14 tests and Spotless. The combined deployment gate remains active.
+- Fresh-clone verification: cloned commit `f7bf8c5` into ignored `scratch/clone-f7bf8c5`; `npm ci`, frontend build/lint and backend `mvnw.cmd verify` all passed without the old local dataset. Runtime PostgreSQL integration remains blocked.
