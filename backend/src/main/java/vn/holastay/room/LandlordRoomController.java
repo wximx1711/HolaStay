@@ -19,24 +19,28 @@ import vn.holastay.room.RoomDtos.ManagedRoom;
 @RestController
 @RequestMapping("/api/v1/landlord/rooms")
 public class LandlordRoomController {
-    private final RoomService service;
+  private final RoomService service;
 
-    public LandlordRoomController(RoomService service) { this.service = service; }
+  public LandlordRoomController(RoomService service) {
+    this.service = service;
+  }
 
-    @GetMapping
-    public Page<ManagedRoom> list(Principal principal, @RequestParam(defaultValue = "0") int page,
-                                  @RequestParam(defaultValue = "12") int size) {
-        return service.ownedRooms(principal.getName(), page, size);
-    }
+  @GetMapping
+  public Page<ManagedRoom> list(
+      Principal principal,
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "12") int size) {
+    return service.ownedRooms(principal.getName(), page, size);
+  }
 
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public ManagedRoom create(Principal principal, @Valid @RequestBody CreateRoom request) {
-        return service.create(principal.getName(), request);
-    }
+  @PostMapping
+  @ResponseStatus(HttpStatus.CREATED)
+  public ManagedRoom create(Principal principal, @Valid @RequestBody CreateRoom request) {
+    return service.create(principal.getName(), request);
+  }
 
-    @PostMapping("/{id}/submit")
-    public ManagedRoom submit(Principal principal, @PathVariable UUID id) {
-        return service.submit(principal.getName(), id);
-    }
+  @PostMapping("/{id}/submit")
+  public ManagedRoom submit(Principal principal, @PathVariable UUID id) {
+    return service.submit(principal.getName(), id);
+  }
 }

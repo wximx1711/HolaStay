@@ -21,3 +21,12 @@
 - Next: finish auth/security tests and HTTP error handling, extend schema/business modules, replace demo frontend, then verify PostgreSQL and deployment. Do not claim phases 1–9 complete.
 - Final check this turn: `backend\\mvnw.cmd test` passed 4/4 tests; `frontend/npm run build` passed with a large-chunk warning; `scripts/build.ps1` failed by design at the deployment safety gate. Backend package passed before the gate was added. Docker and database checks remain unrun.
 - Phase status: Phase 1 partial (source split, wrapper/config/build scripts); Phase 2 partial (initial schema, unverified on PostgreSQL); Phase 3 partial (session authentication and role rules, missing HTTP tests/rate limit); Phase 4 partial (property/room creation, submission and approval); Phases 5–9 not implemented.
+
+## MinhHT checkpoint — 2026-11-29
+
+- Continued on `MinhHT` tracking `origin/MinhHT`; no changes to `main`.
+- Added explicit 401/403 HTTP responses, validation/conflict error responses, stable page DTO serialization, and four MVC security tests covering public access, role restrictions, and CSRF. Backend test suite now passes 8/8 tests.
+- Added Spotless Java formatting and ran `spotless:apply` and `spotless:check`. Frontend build and lint pass; lint still emits legacy warnings, and the bundle remains large.
+- Removed full Zalo numbers and contributor names from the local ignored demo dataset, and removed contributor names from the tracked footer. The ignored dataset is absent from a fresh clone, so frontend build reproducibility remains blocked until Phase 6 replaces it with API data.
+- Historical pushed Git commits may still contain previously published contact data. Rewriting history would require force-push and is prohibited. Treat those contacts as exposed and rotate/remove them at source where applicable.
+- Phase 3 remains partial: no rate limiting, database-backed auth integration, or PostgreSQL verification. Phases 5–9 remain incomplete. Combined deploy build remains intentionally blocked while legacy browser data exists.

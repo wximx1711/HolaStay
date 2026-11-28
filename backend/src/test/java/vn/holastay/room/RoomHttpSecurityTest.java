@@ -1,0 +1,58 @@
+package vn.holastay.room;
+
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import vn.holastay.config.SecurityConfig;
+
+@WebMvcTest(
+    controllers = {
+      PublicRoomController.class,
+      LandlordRoomController.class,
+      AdminRoomController.class
+    })
+@Import(SecurityConfig.class)
+class RoomHttpSecurityTest {
+  @Autowired MockMvc mvc;
+  @MockitoBean RoomService rooms;
+
+  @Test
+  void guestCanReadPublicList() throws Exception {
+    when(rooms.publicRooms(0, 12)).thenReturn(Page.empty());
+    mvc.perform(get("/api/v1/rooms")).andExpect(status().isOk());
+  }
+
+  @Test
+  void guestCannotAccessLandlordOrAdmin() throws Exception {
+    mvc.perform(get("/api/v1/landlord/rooms")).andExpect(status().isUnauthorized());
+    mvc.perform(
+            post("/api/v1/admin/rooms/00000000-0000-0000-0000-000000000001/approve").with(csrf()))
+        .andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void landlordCannotApproveRoom() throws Exception {
+    mvc.perform(
+            post("/api/v1/admin/rooms/00000000-0000-0000-0000-000000000001/approve")
+                .with(user("landlord").roles("LANDLORD"))
+                .with(csrf()))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void mutationRequiresCsrf() throws Exception {
+    mvc.perform(post("/api/v1/landlord/rooms").with(user("landlord").roles("LANDLORD")))
+        .andExpect(status().isForbidden());
+  }
+}

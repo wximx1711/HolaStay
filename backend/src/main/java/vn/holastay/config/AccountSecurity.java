@@ -12,21 +12,23 @@ import vn.holastay.user.UserAccountRepository;
 
 @Configuration
 public class AccountSecurity {
-    @Bean
-    PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
+  @Bean
+  PasswordEncoder passwordEncoder() {
+    return new BCryptPasswordEncoder();
+  }
 
-    @Bean
-    UserDetailsService userDetailsService(UserAccountRepository accounts) {
-        return email -> {
-            UserAccount account = accounts.findByEmailIgnoreCase(email)
-                    .orElseThrow(() -> new UsernameNotFoundException("Invalid credentials"));
-            return User.withUsername(account.email)
-                    .password(account.passwordHash)
-                    .roles(account.role.name())
-                    .disabled(account.status != UserAccount.Status.ACTIVE)
-                    .build();
-        };
-    }
+  @Bean
+  UserDetailsService userDetailsService(UserAccountRepository accounts) {
+    return email -> {
+      UserAccount account =
+          accounts
+              .findByEmailIgnoreCase(email)
+              .orElseThrow(() -> new UsernameNotFoundException("Invalid credentials"));
+      return User.withUsername(account.email)
+          .password(account.passwordHash)
+          .roles(account.role.name())
+          .disabled(account.status != UserAccount.Status.ACTIVE)
+          .build();
+    };
+  }
 }

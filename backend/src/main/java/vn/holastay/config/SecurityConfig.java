@@ -2,32 +2,52 @@ package vn.holastay.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 
 @Configuration
+@EnableWebSecurity
 public class SecurityConfig {
-    @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http.authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                .requestMatchers("/api/v1/landlord/**").hasRole("LANDLORD")
-                .requestMatchers("/api/v1/auth/**").permitAll()
-                .requestMatchers("/api/v1/rooms/**", "/api/v1/locations", "/api/v1/amenities").permitAll()
-                .requestMatchers("/actuator/health").permitAll()
-                .requestMatchers("/api/**").denyAll()
-                .anyRequest().permitAll());
-        http.csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()));
-        http.formLogin(form -> form.disable());
-        http.httpBasic(basic -> basic.disable());
-        http.exceptionHandling(errors -> errors.authenticationEntryPoint((request, response, exception) ->
-                response.sendError(HttpStatus.UNAUTHORIZED.value())));
-        http.logout(logout -> logout.logoutUrl("/api/v1/auth/logout"));
-        http.sessionManagement(session -> session.sessionFixation(fixation -> fixation.changeSessionId()));
-        http.headers(Customizer.withDefaults());
-        return http.build();
-    }
+  @Bean
+  SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    http.authorizeHttpRequests(
+        auth ->
+            auth.requestMatchers("/api/v1/admin/**")
+                .hasRole("ADMIN")
+                .requestMatchers("/api/v1/landlord/**")
+                .hasRole("LANDLORD")
+                .requestMatchers("/api/v1/auth/**")
+                .permitAll()
+                .requestMatchers(
+                    HttpMethod.GET, "/api/v1/rooms/**", "/api/v1/locations", "/api/v1/amenities")
+                .permitAll()
+                .requestMatchers("/actuator/health")
+                .permitAll()
+                .requestMatchers("/api/**")
+                .denyAll()
+                .anyRequest()
+                .permitAll());
+    http.csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()));
+    http.formLogin(form -> form.disable());
+    http.httpBasic(basic -> basic.disable());
+    http.exceptionHandling(
+        errors ->
+            errors
+                .authenticationEntryPoint(
+                    (request, response, exception) ->
+                        response.sendError(HttpStatus.UNAUTHORIZED.value()))
+                .accessDeniedHandler(
+                    (request, response, exception) ->
+                        response.sendError(HttpStatus.FORBIDDEN.value())));
+    http.logout(logout -> logout.logoutUrl("/api/v1/auth/logout"));
+    http.sessionManagement(
+        session -> session.sessionFixation(fixation -> fixation.changeSessionId()));
+    http.headers(Customizer.withDefaults());
+    return http.build();
+  }
 }

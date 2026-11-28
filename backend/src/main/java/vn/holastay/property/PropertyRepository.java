@@ -5,5 +5,5 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PropertyRepository extends JpaRepository<Property, UUID> {
-    List<Property> findByOwnerIdOrderByCreatedAtDesc(UUID ownerId);
+  List<Property> findByOwnerIdOrderByCreatedAtDesc(UUID ownerId);
 }

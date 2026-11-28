@@ -88,19 +88,14 @@ export const Footer: React.FC = () => {
             </ul>
           </div>
 
-          {/* Col 5: Team & Links */}
+          {/* Col 5: Project context */}
           <div>
             <h2 className="text-[#FFF8EC] text-xs font-bold uppercase tracking-wider mb-4">
-              Nhóm Đề Án (Nhóm 3)
+              Về dự án
             </h2>
             <div className="text-xs text-[#DACDBD] space-y-1.5">
-              <p>Hoàng Thị Mai Anh (CEO)</p>
-              <p>Phùng Đình Phú (CTO)</p>
-              <p>Nguyễn Phồn Hiếu (UI/UX)</p>
-              <p>Hồ Tuấn Minh (CMO)</p>
-              <p>Lê Văn Phát (CFO)</p>
-              <p>Chu Văn Luận (Backend)</p>
-              <p className="pt-1 text-[#E87916] font-semibold">GVHD: Cô Đinh Hà My</p>
+              <p>HolaStay là dự án tìm trọ tại Hòa Lạc.</p>
+              <p>Thông tin vận hành sẽ được công bố khi dịch vụ sẵn sàng.</p>
             </div>
           </div>
         </div>

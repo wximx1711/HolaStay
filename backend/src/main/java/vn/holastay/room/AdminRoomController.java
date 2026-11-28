@@ -10,10 +10,14 @@ import vn.holastay.room.RoomDtos.ManagedRoom;
 @RestController
 @RequestMapping("/api/v1/admin/rooms")
 public class AdminRoomController {
-    private final RoomService service;
+  private final RoomService service;
 
-    public AdminRoomController(RoomService service) { this.service = service; }
+  public AdminRoomController(RoomService service) {
+    this.service = service;
+  }
 
-    @PostMapping("/{id}/approve")
-    public ManagedRoom approve(@PathVariable UUID id) { return service.approve(id); }
+  @PostMapping("/{id}/approve")
+  public ManagedRoom approve(@PathVariable UUID id) {
+    return service.approve(id);
+  }
 }

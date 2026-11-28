@@ -12,16 +12,20 @@ import vn.holastay.room.RoomDtos.PublicRoom;
 @RestController
 @RequestMapping("/api/v1/rooms")
 public class PublicRoomController {
-    private final RoomService service;
+  private final RoomService service;
 
-    public PublicRoomController(RoomService service) { this.service = service; }
+  public PublicRoomController(RoomService service) {
+    this.service = service;
+  }
 
-    @GetMapping
-    public Page<PublicRoom> list(@RequestParam(defaultValue = "0") int page,
-                                 @RequestParam(defaultValue = "12") int size) {
-        return service.publicRooms(page, size);
-    }
+  @GetMapping
+  public Page<PublicRoom> list(
+      @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "12") int size) {
+    return service.publicRooms(page, size);
+  }
 
-    @GetMapping("/{id}")
-    public PublicRoom detail(@PathVariable UUID id) { return service.publicRoom(id); }
+  @GetMapping("/{id}")
+  public PublicRoom detail(@PathVariable UUID id) {
+    return service.publicRoom(id);
+  }
 }
