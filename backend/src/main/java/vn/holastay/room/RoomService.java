@@ -1,0 +1,111 @@
+package vn.holastay.room;
+
+import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import vn.holastay.property.Property;
+import vn.holastay.property.PropertyRepository;
+import vn.holastay.room.RoomDtos.CreateRoom;
+import vn.holastay.room.RoomDtos.ManagedRoom;
+import vn.holastay.room.RoomDtos.PublicRoom;
+import vn.holastay.user.UserAccountRepository;
+
+@Service
+public class RoomService {
+    private final RoomRepository rooms;
+    private final PropertyRepository properties;
+    private final UserAccountRepository accounts;
+
+    public RoomService(RoomRepository rooms, PropertyRepository properties, UserAccountRepository accounts) {
+        this.rooms = rooms;
+        this.properties = properties;
+        this.accounts = accounts;
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PublicRoom> publicRooms(int page, int size) {
+        return rooms.findByListingStatusAndVisibleTrue("APPROVED",
+                PageRequest.of(Math.max(0, page), Math.clamp(size, 1, 30), Sort.by("createdAt").descending()))
+                .map(this::publicDto);
+    }
+
+    @Transactional(readOnly = true)
+    public PublicRoom publicRoom(UUID id) {
+        Room room = rooms.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!room.visible || !"APPROVED".equals(room.listingStatus)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        return publicDto(room);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ManagedRoom> ownedRooms(String email, int page, int size) {
+        UUID ownerId = ownerId(email);
+        return rooms.findOwned(ownerId, PageRequest.of(Math.max(0, page), Math.clamp(size, 1, 30),
+                Sort.by("createdAt").descending())).map(this::managedDto);
+    }
+
+    @Transactional
+    public ManagedRoom create(String email, CreateRoom request) {
+        Property property = properties.findById(request.propertyId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!property.ownerId.equals(ownerId(email))) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        Room room = new Room(property.id, request.title().trim(), request.roomType().trim(),
+                request.sizeM2(), request.maxOccupancy(), request.rentVnd(), request.depositVnd());
+        return managedDto(rooms.save(room));
+    }
+
+    @Transactional
+    public ManagedRoom submit(String email, UUID id) {
+        Room room = ownedRoom(email, id);
+        if (!"DRAFT".equals(room.listingStatus) && !"REJECTED".equals(room.listingStatus)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Invalid listing transition");
+        }
+        room.listingStatus = "PENDING_REVIEW";
+        room.visible = false;
+        room.updatedAt = java.time.Instant.now();
+        return managedDto(room);
+    }
+
+    @Transactional
+    public ManagedRoom approve(UUID id) {
+        Room room = rooms.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!"PENDING_REVIEW".equals(room.listingStatus)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Invalid listing transition");
+        }
+        room.listingStatus = "APPROVED";
+        room.visible = true;
+        room.moderationReason = null;
+        room.updatedAt = java.time.Instant.now();
+        return managedDto(room);
+    }
+
+    private Room ownedRoom(String email, UUID id) {
+        Room room = rooms.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        Property property = properties.findById(room.propertyId).orElseThrow();
+        if (!property.ownerId.equals(ownerId(email))) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        return room;
+    }
+
+    private UUID ownerId(String email) {
+        return accounts.findByEmailIgnoreCase(email).orElseThrow().id;
+    }
+
+    private PublicRoom publicDto(Room room) {
+        Property property = properties.findById(room.propertyId).orElseThrow();
+        return new PublicRoom(room.id, room.title, room.roomType, room.sizeM2, room.maxOccupancy,
+                room.rentVnd, room.depositVnd, property.area, property.address,
+                room.occupancyStatus, room.verificationStatus);
+    }
+
+    private ManagedRoom managedDto(Room room) {
+        return new ManagedRoom(room.id, room.propertyId, room.title, room.roomType, room.sizeM2,
+                room.rentVnd, room.listingStatus, room.occupancyStatus, room.verificationStatus,
+                room.visible, room.moderationReason);
+    }
+}

@@ -1,5 +1,7 @@
 # 🏡 HolaStay (F-Stay) — Nền Tảng Tìm Trọ Đã Xác Thực Tại Hòa Lạc
 
+> **Trạng thái 29/11/2026:** Đang refactor từ bản demo trình duyệt sang full stack. Frontend hiện vẫn dùng dữ liệu mẫu và `localStorage`, bao gồm trang admin mô phỏng. Backend mới chỉ có lát cắt đầu tiên và chưa được kiểm thử với PostgreSQL thật. **Không triển khai bản hiện tại cho khách hàng thật.** Xem [tiến độ](docs/PROGRESS.md), [kiến trúc](docs/ARCHITECTURE.md) và [kiểm thử](docs/TESTING.md). Hướng dẫn chạy bên dưới mô tả bản demo cũ; frontend đã chuyển vào `frontend/`, nên chạy lệnh npm trong thư mục đó.
+
 > **Slogan / Định vị sản phẩm:** *"HolaStay — Tìm trọ rõ ràng, sống ở Hòa Lạc dễ dàng."*  
 > **Đề án Khởi nghiệp:** EXE101 – MKT1923, Trường Đại học FPT cơ sở Hòa Lạc (Nhóm 3).  
 > **Giảng viên hướng dẫn:** Cô Đinh Hà My.

@@ -25,6 +25,7 @@ data/
 uploads/
 storage/
 target/
+backend/src/main/resources/static/
 playwright-report/
 test-results/
 
