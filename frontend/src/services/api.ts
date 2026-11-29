@@ -95,6 +95,27 @@ export type PendingReview = PublicReview & {
   roomTitle: string;
   authorEmail: string;
 };
+export type MovingPackage = {
+  id: string;
+  name: string;
+  description: string;
+  basePriceVnd: number;
+  active: boolean;
+};
+export type MovingOrderReceipt = {
+  id: string;
+  packageName: string;
+  priceVnd: number;
+  status: string;
+};
+export type AdminMovingOrder = MovingOrderReceipt & {
+  guestName: string;
+  guestEmail: string;
+  pickupAddress: string;
+  dropoffAddress: string;
+  desiredAt: string;
+  adminNotes: string | null;
+};
 
 const base = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 export const mediaUrl = (
@@ -192,6 +213,57 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ approved, reason }),
     }),
+  movingPackages: () => request<MovingPackage[]>("/api/v1/moving/packages"),
+  createMovingOrder: (data: {
+    packageId: string;
+    guestName: string;
+    guestEmail: string;
+    pickupAddress: string;
+    dropoffAddress: string;
+    desiredAt: string;
+  }) =>
+    request<MovingOrderReceipt>("/api/v1/moving/orders", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+  movingOrderStatus: (id: string, email: string) =>
+    request<MovingOrderReceipt>(
+      `/api/v1/moving/orders/${encodeURIComponent(id)}/status`,
+      {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      },
+    ),
+  adminMovingPackages: () =>
+    request<MovingPackage[]>("/api/v1/admin/moving/packages"),
+  saveMovingPackage: (
+    id: string | null,
+    data: {
+      name: string;
+      description: string;
+      basePriceVnd: number;
+      active: boolean;
+    },
+  ) =>
+    request<MovingPackage>(
+      id
+        ? `/api/v1/admin/moving/packages/${encodeURIComponent(id)}`
+        : "/api/v1/admin/moving/packages",
+      {
+        method: id ? "PUT" : "POST",
+        body: JSON.stringify(data),
+      },
+    ),
+  adminMovingOrders: () =>
+    request<AdminMovingOrder[]>("/api/v1/admin/moving/orders"),
+  transitionMovingOrder: (id: string, status: string, notes: string) =>
+    request<AdminMovingOrder>(
+      `/api/v1/admin/moving/orders/${encodeURIComponent(id)}/status`,
+      {
+        method: "POST",
+        body: JSON.stringify({ status, notes }),
+      },
+    ),
   ownedViewings: () =>
     request<OwnedViewing[]>("/api/v1/landlord/viewing-requests"),
   decideViewing: (id: string, confirm: boolean) =>

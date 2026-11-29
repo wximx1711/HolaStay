@@ -8,6 +8,7 @@ import {
   type PendingReview,
 } from "../services/api";
 import { Empty, ErrorBox } from "../components/common";
+import { AdminMoving } from "./adminMoving";
 
 export function AdminDashboard() {
   const [rooms, setRooms] = useState<ManagedRoom[]>([]);
@@ -401,6 +402,7 @@ export function AdminDashboard() {
           </div>
         )}
       </section>
+      <AdminMoving />
     </div>
   );
 }

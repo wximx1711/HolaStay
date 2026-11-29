@@ -22,6 +22,8 @@ Chủ trọ tải ít nhất một ảnh phòng trước khi gửi duyệt. Ản
 
 Khách chỉ gửi đánh giá sau một lịch xem phòng đã được Chủ trọ xác nhận và thời gian xem đã qua; cần mã lịch và đúng email đã đặt. Admin duyệt nội dung trước khi hiển thị. Seed có 4 đánh giá minh họa, ghi rõ không phải trải nghiệm thật.
 
+Trang `/moving` cho khách xem gói chuyển trọ, gửi yêu cầu và tra cứu trạng thái bằng mã đơn cùng email. Giá được backend ghi vào đơn tại lúc đặt; Admin có thể sửa gói và xử lý đơn trong dashboard. Giá seed và địa chỉ seed chỉ để minh họa, không phải báo giá hay dịch vụ thực tế. Chưa có thanh toán hoặc xác thực email.
+
 Sau khi cấu hình, chạy cả hai server bằng một lệnh:
 
 ```powershell

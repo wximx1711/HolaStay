@@ -19,6 +19,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.holastay.media.RoomMedia;
 import vn.holastay.media.RoomMediaRepository;
+import vn.holastay.moving.MovingOrder;
+import vn.holastay.moving.MovingOrderRepository;
+import vn.holastay.moving.MovingPackage;
+import vn.holastay.moving.MovingPackageRepository;
 import vn.holastay.property.Property;
 import vn.holastay.property.PropertyRepository;
 import vn.holastay.review.RoomReview;
@@ -47,6 +51,8 @@ public class DevelopmentSeed implements ApplicationRunner {
   private final RoomMediaRepository media;
   private final RoomReviewRepository reviews;
   private final ViewingRequestRepository viewings;
+  private final MovingPackageRepository movingPackages;
+  private final MovingOrderRepository movingOrders;
   private final Path mediaRoot;
   private final String password;
 
@@ -57,6 +63,8 @@ public class DevelopmentSeed implements ApplicationRunner {
       RoomMediaRepository media,
       RoomReviewRepository reviews,
       ViewingRequestRepository viewings,
+      MovingPackageRepository movingPackages,
+      MovingOrderRepository movingOrders,
       PasswordEncoder encoder,
       @Value("${DEV_SEED_PASSWORD:}") String password,
       @Value("${MEDIA_STORAGE_PATH:uploads}") String mediaPath) {
@@ -66,6 +74,8 @@ public class DevelopmentSeed implements ApplicationRunner {
     this.media = media;
     this.reviews = reviews;
     this.viewings = viewings;
+    this.movingPackages = movingPackages;
+    this.movingOrders = movingOrders;
     this.encoder = encoder;
     this.password = password;
     this.mediaRoot = Path.of(mediaPath).toAbsolutePath().normalize();
@@ -85,6 +95,7 @@ public class DevelopmentSeed implements ApplicationRunner {
     if (existing == AREAS.length) {
       seedImages();
       seedReviews();
+      seedMoving();
       return;
     }
     if (existing != 0) {
@@ -135,6 +146,44 @@ public class DevelopmentSeed implements ApplicationRunner {
     }
     seedImages();
     seedReviews();
+    seedMoving();
+  }
+
+  private void seedMoving() {
+    String packageName = "Gói chuyển trọ minh họa";
+    MovingPackage movingPackage =
+        movingPackages
+            .findByNameIgnoreCase(packageName)
+            .orElseGet(
+                () ->
+                    movingPackages.save(
+                        new MovingPackage(
+                            packageName,
+                            "Đóng gói, vận chuyển và khuân đồ lên phòng. Giá minh họa; cần xác nhận điều kiện thực tế trước khi phục vụ.",
+                            250_000,
+                            true)));
+    var admin = accounts.findFirstByRole(UserAccount.Role.ADMIN);
+    for (int index = 1; index <= 3; index++) {
+      String guestEmail = "moving-demo" + index + "@holastay.example.invalid";
+      if (movingOrders.existsByGuestEmail(guestEmail)) continue;
+      Instant now = Instant.now();
+      MovingOrder order =
+          new MovingOrder(
+              movingPackage,
+              "Khách chuyển trọ minh họa " + index,
+              guestEmail,
+              "Điểm đi minh họa, Hòa Lạc, Hà Nội",
+              "Điểm đến minh họa, Thạch Thất, Hà Nội",
+              index == 3 ? now.minusSeconds(86_400) : now.plusSeconds(index * 86_400L));
+      if (index > 1 && admin.isPresent()) {
+        order.status = index == 2 ? "CONFIRMED" : "COMPLETED";
+        order.handledBy = admin.get().id;
+        order.adminNotes = "Đơn minh họa, không có dịch vụ thực tế.";
+        order.createdAt = now.minusSeconds(index * 172_800L);
+        order.updatedAt = now.minusSeconds(86_400);
+      }
+      movingOrders.save(order);
+    }
   }
 
   private void seedReviews() {

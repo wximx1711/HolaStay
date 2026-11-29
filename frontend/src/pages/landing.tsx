@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Search, BadgeCheck, Building2, ShieldCheck } from "lucide-react";
 
 export function Landing() {
@@ -43,6 +43,12 @@ export function Landing() {
               <Search size={18} /> Tìm phòng
             </button>
           </form>
+          <Link
+            to="/moving"
+            className="mt-5 inline-block font-semibold text-orange-200 underline"
+          >
+            Xem dịch vụ hỗ trợ chuyển trọ →
+          </Link>
         </div>
       </section>
       <section className="mx-auto grid max-w-6xl gap-5 px-4 py-14 md:grid-cols-3">

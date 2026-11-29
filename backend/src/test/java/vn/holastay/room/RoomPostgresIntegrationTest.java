@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import vn.holastay.media.MediaService;
 import vn.holastay.media.RoomMediaRepository;
+import vn.holastay.moving.MovingService;
 import vn.holastay.property.Property;
 import vn.holastay.property.PropertyRepository;
 import vn.holastay.review.ReviewService;
@@ -54,6 +55,7 @@ class RoomPostgresIntegrationTest {
   @Autowired private RoomMediaRepository mediaRecords;
   @Autowired private ViewingRequestRepository viewingRecords;
   @Autowired private ReviewService reviews;
+  @Autowired private MovingService moving;
   private Path uploadedPath;
 
   @AfterEach
@@ -202,5 +204,39 @@ class RoomPostgresIntegrationTest {
         Instant.now(),
         "Visited the demonstration room and checked its condition in person.");
     assertThat(service.publicRoom(draft.id()).verificationStatus()).isEqualTo("VERIFIED");
+  }
+
+  @Test
+  @Transactional
+  void movingPriceIsSnapshottedAndTransitionsAreValidated() {
+    UserAccount admin =
+        accounts.save(
+            new UserAccount(
+                "moving-admin@holastay.example.invalid",
+                "unused",
+                "Admin",
+                UserAccount.Role.ADMIN));
+    var movingPackage = moving.createPackage("Test moving", "Packing and transport", 250_000, true);
+    var receipt =
+        moving.createOrder(
+            movingPackage.id(),
+            "Demo guest",
+            "moving-guest@holastay.example.invalid",
+            "Synthetic pickup address",
+            "Synthetic destination address",
+            Instant.now().plusSeconds(86_400));
+    moving.updatePackage(movingPackage.id(), "Test moving", "Updated price", 300_000, true);
+    assertThat(moving.guestStatus(receipt.id(), "moving-guest@holastay.example.invalid").priceVnd())
+        .isEqualTo(250_000);
+    assertThrows(
+        ResponseStatusException.class,
+        () -> moving.guestStatus(receipt.id(), "wrong@holastay.example.invalid"));
+    assertThat(moving.transition(admin.email, receipt.id(), "CONFIRMED", "Demo").status())
+        .isEqualTo("CONFIRMED");
+    moving.transition(admin.email, receipt.id(), "IN_PROGRESS", "Demo");
+    moving.transition(admin.email, receipt.id(), "COMPLETED", "Demo");
+    assertThrows(
+        ResponseStatusException.class,
+        () -> moving.transition(admin.email, receipt.id(), "CONFIRMED", "Demo"));
   }
 }

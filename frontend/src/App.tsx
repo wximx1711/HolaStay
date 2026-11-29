@@ -9,6 +9,7 @@ import { RoomDetail } from "./pages/roomDetail";
 import { AuthPage } from "./pages/auth";
 import { LandlordDashboard } from "./pages/landlord";
 import { AdminDashboard } from "./pages/admin";
+import { MovingPage } from "./pages/moving";
 
 function Layout({
   account,
@@ -68,6 +69,7 @@ function Layout({
           <Route path="/" element={<Landing />} />
           <Route path="/rooms" element={<Discovery />} />
           <Route path="/rooms/:id" element={<RoomDetail />} />
+          <Route path="/moving" element={<MovingPage />} />
           <Route path="/login" element={<AuthPage mode="login" />} />
           <Route path="/register" element={<AuthPage mode="register" />} />
           <Route
@@ -99,6 +101,12 @@ function Layout({
         <p className="mt-1 text-orange-200">
           Thông tin xác minh chỉ hiển thị khi đã được kiểm tra.
         </p>
+        <Link
+          to="/moving"
+          className="mt-3 inline-block font-semibold text-orange-200 underline"
+        >
+          Hỗ trợ chuyển trọ
+        </Link>
       </footer>
     </div>
   );
