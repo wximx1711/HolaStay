@@ -19,6 +19,19 @@ const declaredFee = (value: number | null) =>
   value === null ? "Chưa khai báo" : money(value);
 
 export function AdminDashboard() {
+  const sections = new Set([
+    "#pending-listings",
+    "#verification-queue",
+    "#review-queue",
+    "#report-queue",
+    "#moving-management",
+    "#account-management",
+  ]);
+  const [activeSection, setActiveSection] = useState(() =>
+    sections.has(window.location.hash)
+      ? window.location.hash
+      : "#pending-listings",
+  );
   const [rooms, setRooms] = useState<ManagedRoom[]>([]);
   const [verifications, setVerifications] = useState<PendingVerification[]>([]);
   const [reviews, setReviews] = useState<PendingReview[]>([]);
@@ -155,9 +168,9 @@ export function AdminDashboard() {
   };
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
-      <h1 className="text-3xl font-black">Kiểm duyệt tin đăng</h1>
+      <h1 className="text-3xl font-black">Quản trị HolaStay</h1>
       <p className="mt-2 text-espresso-muted">
-        Duyệt tin đăng không đồng nghĩa với xác minh phòng thực địa.
+        Theo dõi dữ liệu thật và xử lý các yêu cầu đang chờ.
       </p>
       {summary && (
         <section
@@ -190,6 +203,7 @@ export function AdminDashboard() {
             <a
               key={title}
               href={href}
+              onClick={() => setActiveSection(href)}
               className="rounded-2xl border border-orange-100 bg-white p-4 shadow-sm hover:border-terracotta"
             >
               <span className="block text-xs font-semibold text-espresso-muted">
@@ -217,7 +231,9 @@ export function AdminDashboard() {
           <a
             key={href}
             href={href}
-            className="rounded-full border border-orange-200 bg-white px-4 py-2 font-semibold text-terracotta hover:bg-orange-50"
+            onClick={() => setActiveSection(href)}
+            aria-current={activeSection === href ? "page" : undefined}
+            className={`rounded-full border px-4 py-2 font-semibold hover:bg-orange-50 ${activeSection === href ? "border-terracotta bg-terracotta text-white hover:bg-terracotta" : "border-orange-200 bg-white text-terracotta"}`}
           >
             {text}
           </a>
@@ -228,7 +244,11 @@ export function AdminDashboard() {
           <ErrorBox text={error} />
         </div>
       )}
-      <div id="pending-listings" className="mt-8 scroll-mt-24 space-y-4">
+      <div
+        id="pending-listings"
+        hidden={activeSection !== "#pending-listings"}
+        className="mt-8 scroll-mt-24 space-y-4"
+      >
         {rooms.length === 0 ? (
           <Empty text="Không có tin chờ duyệt." />
         ) : (
@@ -352,7 +372,11 @@ export function AdminDashboard() {
           ))
         )}
       </div>
-      <section id="verification-queue" className="mt-12 scroll-mt-24">
+      <section
+        id="verification-queue"
+        hidden={activeSection !== "#verification-queue"}
+        className="mt-8 scroll-mt-24"
+      >
         <h2 className="text-2xl font-bold">Yêu cầu xác minh thực địa</h2>
         <p className="mt-2 text-sm text-espresso-muted">
           Chỉ xác nhận sau khi đã kiểm tra phòng thực tế. Ghi chú kiểm tra chỉ
@@ -448,7 +472,11 @@ export function AdminDashboard() {
           </div>
         )}
       </section>
-      <section id="review-queue" className="mt-12 scroll-mt-24">
+      <section
+        id="review-queue"
+        hidden={activeSection !== "#review-queue"}
+        className="mt-8 scroll-mt-24"
+      >
         <h2 className="text-2xl font-bold">Đánh giá chờ duyệt</h2>
         <p className="mt-2 text-sm text-espresso-muted">
           Kiểm tra nội dung trước khi hiển thị công khai. Email người gửi chỉ
@@ -518,9 +546,9 @@ export function AdminDashboard() {
           </div>
         )}
       </section>
-      <AdminMoving />
-      <AdminReports />
-      <AdminAccounts />
+      {activeSection === "#moving-management" && <AdminMoving />}
+      {activeSection === "#report-queue" && <AdminReports />}
+      {activeSection === "#account-management" && <AdminAccounts />}
       {approvalTarget && (
         <ConfirmDialog
           title="Duyệt tin đăng?"

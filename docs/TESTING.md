@@ -2,6 +2,8 @@
 
 ## Room report checkpoint — 2026-11-29
 
+- Admin tab UI: `npm run format`, `typecheck`, `lint`, `build`, final `format:check`: **PASS**. Browser selected all six Admin sections and checked visibility/overflow; Guest report → Admin dismissal journey rerun: **PASS**. The browser script initially clicked before the Admin page rendered, then was fixed to wait for the navigation element.
+
 - Follow-up browser journey: Guest report POST **201** and success state, Admin login and report dismissal POST **200**, pending queue/API updated, no page errors. Admin summary API **200**, rendered count matches API, authenticated dashboard responsive checks at five widths **PASS**. Hiding a room via browser remains **NOT TESTED**; its backend PostgreSQL transition is covered.
 
 - Backend: `spotless:apply verify -q` with `TEST_DATABASE_URL=jdbc:postgresql://localhost:5432/holastay_test`: **PASS, 25 tests, 0 failures/errors/skips**. PostgreSQL integration covers public-only report submission, duplicate denial, invalid decision, Admin hide, public invisibility, verification reset and repeated-decision denial.

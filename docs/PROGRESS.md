@@ -2,6 +2,8 @@
 
 ## 2026-11-29 — Violation reports continuation
 
+- UI/UX follow-up: Admin Dashboard now shows one workflow at a time through six navigation sections. The previous single mobile page was over 6,000 px tall; the default pending-listing view is shorter and other queues load when selected. Browser exercised each section and checked no horizontal overflow, while authenticated dashboard tests still passed at five widths. Full report submission/dismissal browser journey was rerun after the change and passed. QA-only pending report from an initial timing failure was closed.
+
 - Follow-up: browser completed Guest report submission (HTTP 201), Admin login and dismissal (HTTP 200), and verified removal from the pending Admin API; no browser JS errors. One QA-only pending report from the initial script failure was closed in development data.
 - Added Admin dashboard summary API backed by PostgreSQL counts and summary cards linked to each workflow. Backend verify passed 25/25 tests including execution of the aggregate SQL on `holastay_test`; frontend format/typecheck/lint/build passed. Browser compared a displayed count with Admin API and checked authenticated Admin/Landlord dashboards at 375/390/768/1280/1440 px without overflow. Local backend was restarted and health UP.
 
