@@ -2,6 +2,9 @@
 
 ## Room report checkpoint — 2026-11-29
 
+- Authentication UI + Mailpit: **PASS** for registration, OTP delivery/verification, login/logout, reset request/OTP/completion and new-password login in real Edge. This was local SMTP testing only; external email delivery and Google OAuth remain **NOT TESTED/BLOCKED**.
+- Final public regression after audit/auth journey: `npm run test:e2e` **PASS**, 30 responsive page checks plus room filter/map/compare/detail and inline auth validation. Backend health `UP`, frontend HTTP 200; both remain running locally.
+
 - Admin audit: backend 25/25 including PostgreSQL journal write/query; browser report dismissal persisted `ROOM_REPORT_DISMISSED` and displayed it in Admin journal; Landlord audit GET returned 403. Frontend format/typecheck/lint/build passed. Audit write coverage is limited to listed Admin decisions; authentication and Landlord edits are not audited yet.
 
 - Landlord navigation: browser opened properties, create room, owned rooms and viewing sections and checked layout at five widths: **PASS**. Creation transitions after a successful POST are implemented but have **NOT** yet been exercised in a browser in this checkpoint.
