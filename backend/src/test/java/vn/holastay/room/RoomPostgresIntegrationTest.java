@@ -19,6 +19,7 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import vn.holastay.admin.AdminDashboardController;
 import vn.holastay.media.MediaService;
 import vn.holastay.media.RoomMediaRepository;
 import vn.holastay.moving.MovingService;
@@ -59,6 +60,7 @@ class RoomPostgresIntegrationTest {
   @Autowired private ReviewService reviews;
   @Autowired private MovingService moving;
   @Autowired private AdminAccountController adminAccounts;
+  @Autowired private AdminDashboardController dashboard;
   @Autowired private RoomReportService reports;
   @Autowired private RoomRepository roomRecords;
   private Path uploadedPath;
@@ -66,6 +68,7 @@ class RoomPostgresIntegrationTest {
   @Test
   @Transactional
   void roomReportsRequirePublicRoomAndAdminDecisionHidesIt() {
+    assertThat(dashboard.summary().activeLandlords()).isGreaterThanOrEqualTo(0);
     String suffix = UUID.randomUUID().toString().substring(0, 8);
     UserAccount owner =
         accounts.save(

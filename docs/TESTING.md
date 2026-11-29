@@ -2,9 +2,11 @@
 
 ## Room report checkpoint — 2026-11-29
 
+- Follow-up browser journey: Guest report POST **201** and success state, Admin login and report dismissal POST **200**, pending queue/API updated, no page errors. Admin summary API **200**, rendered count matches API, authenticated dashboard responsive checks at five widths **PASS**. Hiding a room via browser remains **NOT TESTED**; its backend PostgreSQL transition is covered.
+
 - Backend: `spotless:apply verify -q` with `TEST_DATABASE_URL=jdbc:postgresql://localhost:5432/holastay_test`: **PASS, 25 tests, 0 failures/errors/skips**. PostgreSQL integration covers public-only report submission, duplicate denial, invalid decision, Admin hide, public invisibility, verification reset and repeated-decision denial.
 - Frontend: `npm run format`, `typecheck`, `lint`, `build`: **PASS**. `npm run test:e2e`: **PASS**, 30 responsive route checks plus public search/map/compare/detail/auth validation and report form visibility.
-- Live local dev: Flyway V9 migrated `holastay_dev`, health `UP`, frontend HTTP 200. Browser submission and Admin decision with resulting database query: **NOT TESTED**. Google live OAuth and production deployment: **BLOCKED/NOT TESTED**.
+- Live local dev: Flyway V9 migrated `holastay_dev`, health `UP`, frontend HTTP 200. Browser report submission and Admin dismissal: **PASS**. Browser hide transition: **NOT TESTED**. Google live OAuth and production deployment: **BLOCKED/NOT TESTED**.
 
 Run `cd frontend && npm ci && npm run build` and `cd backend && .\mvnw.cmd test` on Windows. Run `./mvnw test` on Unix. `scripts/build.ps1` or `scripts/build.sh` builds the combined JAR.
 

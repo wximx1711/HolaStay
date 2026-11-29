@@ -132,6 +132,15 @@ export type RoomReport = {
   status: string;
   createdAt: string;
 };
+export type AdminSummary = {
+  publicRooms: number;
+  activeLandlords: number;
+  pendingRooms: number;
+  pendingVerifications: number;
+  pendingReviews: number;
+  pendingReports: number;
+  requestedMovingOrders: number;
+};
 export type MovingPackage = {
   id: string;
   name: string;
@@ -204,6 +213,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  adminSummary: () => request<AdminSummary>("/api/v1/admin/dashboard"),
   assistantStatus: () =>
     request<{ available: boolean }>("/api/v1/assistant/status"),
   assistantChat: (question: string) =>

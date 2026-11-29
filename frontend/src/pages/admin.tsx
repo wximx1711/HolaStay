@@ -6,6 +6,7 @@ import {
   type ManagedRoom,
   type PendingVerification,
   type PendingReview,
+  type AdminSummary,
 } from "../services/api";
 import { Empty, ErrorBox } from "../components/common";
 import { AdminMoving } from "./adminMoving";
@@ -21,6 +22,7 @@ export function AdminDashboard() {
   const [rooms, setRooms] = useState<ManagedRoom[]>([]);
   const [verifications, setVerifications] = useState<PendingVerification[]>([]);
   const [reviews, setReviews] = useState<PendingReview[]>([]);
+  const [summary, setSummary] = useState<AdminSummary | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [approvalTarget, setApprovalTarget] = useState<ManagedRoom | null>(
@@ -37,14 +39,16 @@ export function AdminDashboard() {
   const [reviewReason, setReviewReason] = useState("");
   const refresh = useCallback(async () => {
     try {
-      const [result, pending, pendingReviews] = await Promise.all([
+      const [result, pending, pendingReviews, stats] = await Promise.all([
         api.pendingRooms(),
         api.pendingVerifications(),
         api.pendingReviews(),
+        api.adminSummary(),
       ]);
       setRooms(result.content);
       setVerifications(pending);
       setReviews(pendingReviews);
+      setSummary(stats);
       setError("");
     } catch (err) {
       setError(message(err));
@@ -56,12 +60,14 @@ export function AdminDashboard() {
       api.pendingRooms(),
       api.pendingVerifications(),
       api.pendingReviews(),
+      api.adminSummary(),
     ])
-      .then(([result, pending, pendingReviews]) => {
+      .then(([result, pending, pendingReviews, stats]) => {
         if (active) {
           setRooms(result.content);
           setVerifications(pending);
           setReviews(pendingReviews);
+          setSummary(stats);
         }
       })
       .catch((err) => {
@@ -153,6 +159,49 @@ export function AdminDashboard() {
       <p className="mt-2 text-espresso-muted">
         Duyệt tin đăng không đồng nghĩa với xác minh phòng thực địa.
       </p>
+      {summary && (
+        <section
+          aria-label="Tổng quan hệ thống"
+          className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+        >
+          {(
+            [
+              ["Phòng đang hiển thị", summary.publicRooms, "#pending-listings"],
+              [
+                "Chủ trọ hoạt động",
+                summary.activeLandlords,
+                "#account-management",
+              ],
+              ["Tin chờ duyệt", summary.pendingRooms, "#pending-listings"],
+              [
+                "Xác minh chờ xử lý",
+                summary.pendingVerifications,
+                "#verification-queue",
+              ],
+              ["Đánh giá chờ duyệt", summary.pendingReviews, "#review-queue"],
+              ["Báo cáo chờ xử lý", summary.pendingReports, "#report-queue"],
+              [
+                "Đơn chuyển trọ mới",
+                summary.requestedMovingOrders,
+                "#moving-management",
+              ],
+            ] as const
+          ).map(([title, count, href]) => (
+            <a
+              key={title}
+              href={href}
+              className="rounded-2xl border border-orange-100 bg-white p-4 shadow-sm hover:border-terracotta"
+            >
+              <span className="block text-xs font-semibold text-espresso-muted">
+                {title}
+              </span>
+              <strong className="mt-2 block text-2xl text-terracotta">
+                {count}
+              </strong>
+            </a>
+          ))}
+        </section>
+      )}
       <nav
         aria-label="Mục quản trị"
         className="mt-6 flex flex-wrap gap-2 text-sm"
