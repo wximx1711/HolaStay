@@ -4,13 +4,16 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,12 +21,17 @@ import vn.holastay.media.RoomMedia;
 import vn.holastay.media.RoomMediaRepository;
 import vn.holastay.property.Property;
 import vn.holastay.property.PropertyRepository;
+import vn.holastay.review.RoomReview;
+import vn.holastay.review.RoomReviewRepository;
 import vn.holastay.room.Room;
 import vn.holastay.room.RoomRepository;
 import vn.holastay.user.UserAccount;
 import vn.holastay.user.UserAccountRepository;
+import vn.holastay.viewing.ViewingRequest;
+import vn.holastay.viewing.ViewingRequestRepository;
 
 @Component
+@Order(1)
 @Profile("dev")
 @ConditionalOnProperty(name = "holastay.dev-seed.enabled", havingValue = "true")
 public class DevelopmentSeed implements ApplicationRunner {
@@ -37,6 +45,8 @@ public class DevelopmentSeed implements ApplicationRunner {
   private final RoomRepository rooms;
   private final PasswordEncoder encoder;
   private final RoomMediaRepository media;
+  private final RoomReviewRepository reviews;
+  private final ViewingRequestRepository viewings;
   private final Path mediaRoot;
   private final String password;
 
@@ -45,6 +55,8 @@ public class DevelopmentSeed implements ApplicationRunner {
       PropertyRepository properties,
       RoomRepository rooms,
       RoomMediaRepository media,
+      RoomReviewRepository reviews,
+      ViewingRequestRepository viewings,
       PasswordEncoder encoder,
       @Value("${DEV_SEED_PASSWORD:}") String password,
       @Value("${MEDIA_STORAGE_PATH:uploads}") String mediaPath) {
@@ -52,6 +64,8 @@ public class DevelopmentSeed implements ApplicationRunner {
     this.properties = properties;
     this.rooms = rooms;
     this.media = media;
+    this.reviews = reviews;
+    this.viewings = viewings;
     this.encoder = encoder;
     this.password = password;
     this.mediaRoot = Path.of(mediaPath).toAbsolutePath().normalize();
@@ -70,6 +84,7 @@ public class DevelopmentSeed implements ApplicationRunner {
     }
     if (existing == AREAS.length) {
       seedImages();
+      seedReviews();
       return;
     }
     if (existing != 0) {
@@ -119,6 +134,48 @@ public class DevelopmentSeed implements ApplicationRunner {
       }
     }
     seedImages();
+    seedReviews();
+  }
+
+  private void seedReviews() {
+    var admin = accounts.findFirstByRole(UserAccount.Role.ADMIN);
+    if (admin.isEmpty()) return;
+    for (int index = 0; index < AREAS.length; index++) {
+      UserAccount owner = accounts.findByEmailIgnoreCase(email(index + 1)).orElseThrow();
+      Property property = properties.findByOwnerIdOrderByCreatedAtDesc(owner.id).getFirst();
+      Room room =
+          rooms
+              .findByPropertyId(
+                  property.id,
+                  PageRequest.of(0, 30, Sort.by("createdAt").ascending().and(Sort.by("id"))))
+              .getContent()
+              .stream()
+              .filter(item -> "APPROVED".equals(item.listingStatus))
+              .findFirst()
+              .orElseThrow();
+      String guestEmail = "demo-guest" + (index + 1) + "@holastay.example.invalid";
+      if (reviews.existsByRoomIdAndAuthorEmail(room.id, guestEmail)) continue;
+      Instant now = Instant.now();
+      ViewingRequest viewing =
+          new ViewingRequest(
+              room.id, "Khách minh họa " + (index + 1), guestEmail, now.minusSeconds(172_800));
+      viewing.createdAt = now.minusSeconds(345_600);
+      viewing.status = "CONFIRMED";
+      viewing.handledAt = now.minusSeconds(259_200);
+      viewings.save(viewing);
+      RoomReview review =
+          new RoomReview(
+              room.id,
+              viewing.id,
+              viewing.guestName,
+              guestEmail,
+              (short) (index % 3 + 3),
+              "Đánh giá minh họa cho môi trường phát triển. Nội dung này không phản ánh trải nghiệm thuê phòng thật.");
+      review.status = "APPROVED";
+      review.moderatedBy = admin.get().id;
+      review.moderatedAt = now;
+      reviews.save(review);
+    }
   }
 
   private void seedImages() {
@@ -133,7 +190,12 @@ public class DevelopmentSeed implements ApplicationRunner {
         UserAccount owner = accounts.findByEmailIgnoreCase(email(index + 1)).orElseThrow();
         Property property = properties.findByOwnerIdOrderByCreatedAtDesc(owner.id).getFirst();
         Path source = assets.resolve(IMAGES[index]);
-        for (Room room : rooms.findByPropertyId(property.id, PageRequest.of(0, 30)).getContent()) {
+        for (Room room :
+            rooms
+                .findByPropertyId(
+                    property.id,
+                    PageRequest.of(0, 30, Sort.by("createdAt").ascending().and(Sort.by("id"))))
+                .getContent()) {
           if (media.countByRoomId(room.id) > 0) continue;
           String key = UUID.randomUUID().toString();
           Path target = mediaRoot.resolve(key);

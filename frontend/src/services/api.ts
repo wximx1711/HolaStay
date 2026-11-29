@@ -78,6 +78,23 @@ export type OwnedViewing = {
   desiredAt: string;
   status: string;
 };
+export type PublicReview = {
+  id: string;
+  authorName: string;
+  rating: number;
+  body: string;
+  createdAt: string;
+};
+export type PublicReviews = {
+  count: number;
+  averageRating: number;
+  reviews: PublicReview[];
+};
+export type PendingReview = PublicReview & {
+  roomId: string;
+  roomTitle: string;
+  authorEmail: string;
+};
 
 const base = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 export const mediaUrl = (
@@ -150,6 +167,31 @@ export const api = {
         body: JSON.stringify({ guestName, guestEmail, desiredAt }),
       },
     ),
+  reviews: (id: string) =>
+    request<PublicReviews>(`/api/v1/rooms/${encodeURIComponent(id)}/reviews`),
+  createReview: (
+    id: string,
+    data: {
+      viewingRequestId: string;
+      email: string;
+      authorName: string;
+      rating: number;
+      body: string;
+    },
+  ) =>
+    request<{ id: string; status: string }>(
+      `/api/v1/rooms/${encodeURIComponent(id)}/reviews`,
+      {
+        method: "POST",
+        body: JSON.stringify(data),
+      },
+    ),
+  pendingReviews: () => request<PendingReview[]>("/api/v1/admin/reviews"),
+  decideReview: (id: string, approved: boolean, reason: string | null) =>
+    request<void>(`/api/v1/admin/reviews/${encodeURIComponent(id)}/decision`, {
+      method: "POST",
+      body: JSON.stringify({ approved, reason }),
+    }),
   ownedViewings: () =>
     request<OwnedViewing[]>("/api/v1/landlord/viewing-requests"),
   decideViewing: (id: string, confirm: boolean) =>

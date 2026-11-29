@@ -23,10 +23,13 @@ import vn.holastay.media.MediaService;
 import vn.holastay.media.RoomMediaRepository;
 import vn.holastay.property.Property;
 import vn.holastay.property.PropertyRepository;
+import vn.holastay.review.ReviewService;
 import vn.holastay.room.RoomDtos.CreateRoom;
 import vn.holastay.user.UserAccount;
 import vn.holastay.user.UserAccountRepository;
 import vn.holastay.verification.VerificationService;
+import vn.holastay.viewing.ViewingRequest;
+import vn.holastay.viewing.ViewingRequestRepository;
 import vn.holastay.viewing.ViewingService;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
@@ -49,6 +52,8 @@ class RoomPostgresIntegrationTest {
   @Autowired private ViewingService viewing;
   @Autowired private MediaService media;
   @Autowired private RoomMediaRepository mediaRecords;
+  @Autowired private ViewingRequestRepository viewingRecords;
+  @Autowired private ReviewService reviews;
   private Path uploadedPath;
 
   @AfterEach
@@ -149,6 +154,38 @@ class RoomPostgresIntegrationTest {
         ResponseStatusException.class,
         () -> viewing.decide("integration-other@holastay.example.invalid", appointment.id(), true));
     assertThat(viewing.decide(owner.email, appointment.id(), true).status()).isEqualTo("CONFIRMED");
+    ViewingRequest completed =
+        new ViewingRequest(
+            draft.id(),
+            "Past guest",
+            "past-guest@holastay.example.invalid",
+            Instant.now().minusSeconds(86_400));
+    completed.status = "CONFIRMED";
+    completed.handledAt = Instant.now().minusSeconds(90_000);
+    viewingRecords.save(completed);
+    assertThrows(
+        ResponseStatusException.class,
+        () ->
+            reviews.create(
+                draft.id(),
+                completed.id,
+                "wrong@holastay.example.invalid",
+                "Imposter",
+                (short) 4,
+                "This is a complete review text for testing."));
+    UUID reviewId =
+        reviews.create(
+            draft.id(),
+            completed.id,
+            completed.guestEmail,
+            "Past guest",
+            (short) 4,
+            "This is a complete review text for testing.");
+    assertThat(reviews.publicReviews(draft.id()).count()).isZero();
+    assertThat(reviews.pending()).hasSize(1);
+    reviews.decide(admin.email, reviewId, true, null);
+    assertThat(reviews.publicReviews(draft.id()).count()).isEqualTo(1);
+    assertThat(reviews.publicReviews(draft.id()).averageRating()).isEqualTo(4);
     assertThrows(
         ResponseStatusException.class,
         () -> verification.request("integration-other@holastay.example.invalid", draft.id()));

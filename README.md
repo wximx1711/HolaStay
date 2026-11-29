@@ -4,7 +4,7 @@ Website tìm phòng trọ tại Hòa Lạc. Mã nguồn gồm React/Vite ở `fr
 
 ## Trạng thái
 
-Giao diện dùng API cho tìm phòng, xem chi tiết, ảnh phòng, đăng nhập, đăng ký chủ trọ, tạo khu trọ/phòng, gửi và duyệt tin, yêu cầu xác minh thực địa và đặt lịch xem phòng. Chỉ tin đã duyệt và công khai hiển thị cho khách. PostgreSQL 17, Flyway và seed development đã được kiểm chứng trên máy local; ước tính chi phí do backend tính. Bản local **chưa được nghiệm thu**: đánh giá và chuyển trọ chưa hoàn thiện. Build triển khai kết hợp vẫn bị chặn trong `scripts/DEPLOYMENT_BLOCKED`.
+Giao diện dùng API cho tìm phòng, xem chi tiết, ảnh phòng, đăng nhập, đăng ký chủ trọ, tạo khu trọ/phòng, gửi và duyệt tin, yêu cầu xác minh thực địa, đặt lịch xem phòng và đánh giá có kiểm duyệt. Chỉ tin đã duyệt và công khai hiển thị cho khách. PostgreSQL 17, Flyway và seed development đã được kiểm chứng trên máy local; ước tính chi phí do backend tính. Bản local **chưa được nghiệm thu**: chuyển trọ chưa hoàn thiện. Build triển khai kết hợp vẫn bị chặn trong `scripts/DEPLOYMENT_BLOCKED`.
 
 ## Chạy local trên Windows
 
@@ -19,6 +19,8 @@ Trong PowerShell tại thư mục gốc:
 Script setup hỏi mật khẩu quản trị qua terminal ẩn và chỉ chạy lần đầu trên PostgreSQL mới; nó tạo mật khẩu ứng dụng ngẫu nhiên trong `.env`. Để bật seed, đặt `DEV_SEED_ENABLED=true`, `DEV_SEED_PASSWORD` ít nhất 12 ký tự, `SPRING_PROFILES_ACTIVE=dev` trong `.env`. Đặt `ADMIN_BOOTSTRAP_EMAIL` và mật khẩu Admin ít nhất 16 ký tự cho lần chạy đầu. Seed tạo 4 Chủ trọ minh họa, 4 khu trọ, 24 phòng và 24 bản ghi ảnh phòng; chạy lại không nhân đôi dữ liệu. Ảnh trong `database/dev-assets/` là ảnh tạo riêng cho demo, không phải ảnh phòng thật và không được đưa vào frontend hay artifact triển khai. Tài khoản Chủ trọ là `landlord1@holastay.example.invalid` đến `landlord4@holastay.example.invalid`, cùng mật khẩu local trong `DEV_SEED_PASSWORD`. Admin dùng email/mật khẩu local trong `.env`. Không commit `.env`.
 
 Chủ trọ tải ít nhất một ảnh phòng trước khi gửi duyệt. Ảnh tối đa 5 MB, định dạng JPEG, PNG hoặc WebP; mỗi phòng tối đa 8 ảnh. Ảnh bản nháp chỉ Chủ trọ sở hữu và Admin xem được, ảnh phòng đã duyệt mới công khai.
+
+Khách chỉ gửi đánh giá sau một lịch xem phòng đã được Chủ trọ xác nhận và thời gian xem đã qua; cần mã lịch và đúng email đã đặt. Admin duyệt nội dung trước khi hiển thị. Seed có 4 đánh giá minh họa, ghi rõ không phải trải nghiệm thật.
 
 Sau khi cấu hình, chạy cả hai server bằng một lệnh:
 

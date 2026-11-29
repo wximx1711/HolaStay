@@ -7,6 +7,7 @@ import {
   mediaUrl,
   type CostQuote,
   type PublicRoom,
+  type PublicReviews,
 } from "../services/api";
 import { ErrorBox } from "../components/common";
 
@@ -22,12 +23,31 @@ export function RoomDetail() {
   const [bookingReference, setBookingReference] = useState("");
   const [bookingBusy, setBookingBusy] = useState(false);
   const [selectedImage, setSelectedImage] = useState(0);
+  const [reviews, setReviews] = useState<PublicReviews | null>(null);
+  const [reviewError, setReviewError] = useState("");
+  const [reviewNotice, setReviewNotice] = useState("");
+  const [reviewBusy, setReviewBusy] = useState(false);
   useEffect(() => {
     if (id)
       api
         .room(id)
         .then(setRoom)
         .catch((err) => setError(message(err)));
+  }, [id]);
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    api
+      .reviews(id)
+      .then((result) => {
+        if (active) setReviews(result);
+      })
+      .catch((err) => {
+        if (active) setReviewError(message(err));
+      });
+    return () => {
+      active = false;
+    };
   }, [id]);
   useEffect(() => {
     if (!id) return;
@@ -71,6 +91,32 @@ export function RoomDetail() {
       setBookingError(message(err));
     } finally {
       setBookingBusy(false);
+    }
+  };
+  const submitReview = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!id) return;
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    setReviewBusy(true);
+    setReviewError("");
+    setReviewNotice("");
+    try {
+      await api.createReview(id, {
+        viewingRequestId: String(data.get("viewingRequestId")),
+        email: String(data.get("email")),
+        authorName: String(data.get("authorName")),
+        rating: Number(data.get("rating")),
+        body: String(data.get("body")),
+      });
+      setReviewNotice(
+        "Đã gửi đánh giá. Nội dung sẽ hiển thị sau khi Admin duyệt.",
+      );
+      form.reset();
+    } catch (err) {
+      setReviewError(message(err));
+    } finally {
+      setReviewBusy(false);
     }
   };
   if (error)
@@ -302,6 +348,103 @@ export function RoomDetail() {
           )}
         </aside>
       </div>
+      <section className="mt-10 rounded-2xl border border-orange-100 bg-white p-6">
+        <h2 className="text-2xl font-bold">Đánh giá phòng</h2>
+        <p className="mt-2 text-sm text-espresso-muted">
+          {reviews?.count
+            ? `${reviews.count} đánh giá · Trung bình ${reviews.averageRating.toFixed(1)}/5`
+            : "Chưa có đánh giá đã duyệt."}
+        </p>
+        {reviews?.reviews.map((review) => (
+          <div key={review.id} className="mt-5 border-t border-orange-100 pt-4">
+            <p className="font-semibold">
+              {review.authorName} · {review.rating}/5
+            </p>
+            <p className="mt-1 whitespace-pre-line text-sm leading-6 text-espresso-muted">
+              {review.body}
+            </p>
+          </div>
+        ))}
+        <form
+          onSubmit={(event) => void submitReview(event)}
+          className="mt-8 grid gap-3 border-t border-orange-100 pt-5 sm:grid-cols-2"
+        >
+          <div className="sm:col-span-2">
+            <h3 className="font-bold">Gửi đánh giá sau buổi xem phòng</h3>
+            <p className="mt-1 text-xs text-espresso-muted">
+              Cần mã yêu cầu xem phòng đã được Chủ trọ xác nhận và thời gian xem
+              đã qua. Đánh giá được Admin kiểm duyệt trước khi công khai.
+            </p>
+          </div>
+          <label className="text-sm font-semibold">
+            Mã yêu cầu xem phòng
+            <input
+              name="viewingRequestId"
+              required
+              defaultValue={bookingReference}
+              className="mt-1 block w-full rounded-lg border p-2"
+            />
+          </label>
+          <label className="text-sm font-semibold">
+            Email đã đặt lịch
+            <input
+              name="email"
+              type="email"
+              required
+              className="mt-1 block w-full rounded-lg border p-2"
+            />
+          </label>
+          <label className="text-sm font-semibold">
+            Tên hiển thị
+            <input
+              name="authorName"
+              required
+              maxLength={120}
+              className="mt-1 block w-full rounded-lg border p-2"
+            />
+          </label>
+          <label className="text-sm font-semibold">
+            Điểm đánh giá
+            <select
+              name="rating"
+              required
+              className="mt-1 block w-full rounded-lg border p-2"
+            >
+              {[5, 4, 3, 2, 1].map((score) => (
+                <option key={score} value={score}>
+                  {score}/5
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-semibold sm:col-span-2">
+            Nội dung trải nghiệm
+            <textarea
+              name="body"
+              required
+              minLength={20}
+              maxLength={2000}
+              className="mt-1 block min-h-24 w-full rounded-lg border p-2"
+            />
+          </label>
+          <button
+            disabled={reviewBusy}
+            className="rounded-lg bg-terracotta px-4 py-2.5 font-bold text-white disabled:opacity-50 sm:col-span-2"
+          >
+            Gửi đánh giá
+          </button>
+          {reviewError && (
+            <p role="alert" className="text-sm text-red-700 sm:col-span-2">
+              {reviewError}
+            </p>
+          )}
+          {reviewNotice && (
+            <p role="status" className="text-sm text-olive sm:col-span-2">
+              {reviewNotice}
+            </p>
+          )}
+        </form>
+      </section>
     </article>
   );
 }

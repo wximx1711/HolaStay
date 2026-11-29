@@ -5,12 +5,14 @@ import {
   mediaUrl,
   type ManagedRoom,
   type PendingVerification,
+  type PendingReview,
 } from "../services/api";
 import { Empty, ErrorBox } from "../components/common";
 
 export function AdminDashboard() {
   const [rooms, setRooms] = useState<ManagedRoom[]>([]);
   const [verifications, setVerifications] = useState<PendingVerification[]>([]);
+  const [reviews, setReviews] = useState<PendingReview[]>([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -19,14 +21,20 @@ export function AdminDashboard() {
   const [verificationNotes, setVerificationNotes] = useState("");
   const [inspectionAt, setInspectionAt] = useState("");
   const [reviewingId, setReviewingId] = useState<string | null>(null);
+  const [reviewRejectingId, setReviewRejectingId] = useState<string | null>(
+    null,
+  );
+  const [reviewReason, setReviewReason] = useState("");
   const refresh = useCallback(async () => {
     try {
-      const [result, pending] = await Promise.all([
+      const [result, pending, pendingReviews] = await Promise.all([
         api.pendingRooms(),
         api.pendingVerifications(),
+        api.pendingReviews(),
       ]);
       setRooms(result.content);
       setVerifications(pending);
+      setReviews(pendingReviews);
       setError("");
     } catch (err) {
       setError(message(err));
@@ -34,11 +42,16 @@ export function AdminDashboard() {
   }, []);
   useEffect(() => {
     let active = true;
-    Promise.all([api.pendingRooms(), api.pendingVerifications()])
-      .then(([result, pending]) => {
+    Promise.all([
+      api.pendingRooms(),
+      api.pendingVerifications(),
+      api.pendingReviews(),
+    ])
+      .then(([result, pending, pendingReviews]) => {
         if (active) {
           setRooms(result.content);
           setVerifications(pending);
+          setReviews(pendingReviews);
         }
       })
       .catch((err) => {
@@ -102,6 +115,26 @@ export function AdminDashboard() {
       setVerificationNotes("");
       setInspectionAt("");
       setNotice(approved ? "Đã xác minh phòng." : "Đã từ chối xác minh.");
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const decideReview = async (item: PendingReview, approved: boolean) => {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await api.decideReview(
+        item.id,
+        approved,
+        approved ? null : reviewReason.trim(),
+      );
+      await refresh();
+      setReviewRejectingId(null);
+      setReviewReason("");
+      setNotice(approved ? "Đã duyệt đánh giá." : "Đã từ chối đánh giá.");
     } catch (err) {
       setError(message(err));
     } finally {
@@ -292,6 +325,76 @@ export function AdminDashboard() {
                       </button>
                     </div>
                   </form>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+      <section className="mt-12">
+        <h2 className="text-2xl font-bold">Đánh giá chờ duyệt</h2>
+        <p className="mt-2 text-sm text-espresso-muted">
+          Kiểm tra nội dung trước khi hiển thị công khai. Email người gửi chỉ
+          dành cho Admin.
+        </p>
+        {reviews.length === 0 ? (
+          <div className="mt-4">
+            <Empty text="Không có đánh giá chờ duyệt." />
+          </div>
+        ) : (
+          <div className="mt-4 space-y-4">
+            {reviews.map((item) => (
+              <div
+                key={item.id}
+                className="rounded-2xl border border-orange-100 bg-white p-5"
+              >
+                <h3 className="font-bold">
+                  {item.roomTitle} · {item.rating}/5
+                </h3>
+                <p className="mt-1 text-sm text-espresso-muted">
+                  {item.authorName} · {item.authorEmail}
+                </p>
+                <p className="mt-3 whitespace-pre-line text-sm leading-6">
+                  {item.body}
+                </p>
+                <div className="mt-4 flex gap-2">
+                  <button
+                    disabled={busy}
+                    onClick={() => void decideReview(item, true)}
+                    className="rounded-lg bg-olive px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+                  >
+                    Duyệt đánh giá
+                  </button>
+                  <button
+                    disabled={busy}
+                    onClick={() => setReviewRejectingId(item.id)}
+                    className="rounded-lg border border-red-300 px-4 py-2 text-sm font-bold text-red-700 disabled:opacity-50"
+                  >
+                    Từ chối
+                  </button>
+                </div>
+                {reviewRejectingId === item.id && (
+                  <div className="mt-3">
+                    <label className="block text-sm font-semibold">
+                      Lý do từ chối
+                      <textarea
+                        required
+                        maxLength={500}
+                        value={reviewReason}
+                        onChange={(event) =>
+                          setReviewReason(event.target.value)
+                        }
+                        className="mt-1 block min-h-20 w-full rounded-lg border p-2"
+                      />
+                    </label>
+                    <button
+                      disabled={busy || !reviewReason.trim()}
+                      onClick={() => void decideReview(item, false)}
+                      className="mt-2 rounded-lg bg-espresso-dark px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+                    >
+                      Xác nhận từ chối
+                    </button>
+                  </div>
                 )}
               </div>
             ))}

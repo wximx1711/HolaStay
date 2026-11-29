@@ -70,3 +70,9 @@
 - Generated four synthetic room photographs for `database/dev-assets/`; dev-only seed copies them to ignored local storage and registers one image for each of 24 seed rooms. No original internal project file or real listing photograph was used. Restart confirmed 24 media rows without duplicates and 16 public rooms with images.
 - Real PostgreSQL integration test and live HTTP upload/visibility check passed; smoke upload was removed from development data. Added one-image requirement before submission/approval and negative tests for missing/invalid image. Edge desktop screenshot revealed frontend read pagination metadata at the wrong level; fixed and visually rechecked (16 rooms). Puppeteer mobile 390 px had no horizontal overflow on discovery or detail; image loaded and booking form rendered. Frontend format/typecheck/lint/build and backend verify passed; suite is 16/16.
 - Remaining: reviews, moving service/order, media optimization and deeper gallery/browser E2E, admin management breadth, and UX acceptance. Deployment guard remains active.
+
+### Moderated reviews follow-up
+
+- Added Flyway V5 and review API: a Guest may submit only after a confirmed viewing time has passed, using that viewing ID and matching email. Each viewing supports one review. Admin approval is required before public display; public DTO omits email and moderation details. Backend calculates approved count and average rating.
+- Dev-only seed added four synthetic completed viewings and four explicitly illustrative approved reviews. PostgreSQL integration test covered wrong email, pending invisibility and approval; 16/16 tests passed. Live API showed four approved reviews across visible rooms. Frontend review display, submission form and Admin queue were added; frontend format/typecheck/lint/build passed.
+- Remaining: moving service/order, admin management breadth, full browser review journey, media optimization and UX acceptance. No deployment.
