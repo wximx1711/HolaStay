@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import vn.holastay.media.MediaService;
 import vn.holastay.property.Property;
 import vn.holastay.property.PropertyRepository;
 import vn.holastay.room.RoomDtos.CostQuote;
@@ -21,12 +22,17 @@ public class RoomService {
   private final RoomRepository rooms;
   private final PropertyRepository properties;
   private final UserAccountRepository accounts;
+  private final MediaService media;
 
   public RoomService(
-      RoomRepository rooms, PropertyRepository properties, UserAccountRepository accounts) {
+      RoomRepository rooms,
+      PropertyRepository properties,
+      UserAccountRepository accounts,
+      MediaService media) {
     this.rooms = rooms;
     this.properties = properties;
     this.accounts = accounts;
+    this.media = media;
   }
 
   @Transactional(readOnly = true)
@@ -170,6 +176,10 @@ public class RoomService {
     if (!"DRAFT".equals(room.listingStatus) && !"REJECTED".equals(room.listingStatus)) {
       throw new ResponseStatusException(HttpStatus.CONFLICT, "Invalid listing transition");
     }
+    if (media.imageIds(room.id).isEmpty()) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "Add at least one room image before submission");
+    }
     room.listingStatus = "PENDING_REVIEW";
     room.visible = false;
     room.updatedAt = java.time.Instant.now();
@@ -191,6 +201,9 @@ public class RoomService {
         || room.parkingVnd == null) {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "Room description and fees are required");
+    }
+    if (media.imageIds(room.id).isEmpty()) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "Room image is required");
     }
     room.listingStatus = "APPROVED";
     room.visible = true;
@@ -245,7 +258,8 @@ public class RoomService {
         property.area,
         property.address,
         room.occupancyStatus,
-        room.verificationStatus);
+        room.verificationStatus,
+        media.imageIds(room.id));
   }
 
   private ManagedRoom managedDto(Room room) {
@@ -267,6 +281,7 @@ public class RoomService {
         room.occupancyStatus,
         room.verificationStatus,
         room.visible,
-        room.moderationReason);
+        room.moderationReason,
+        media.imageIds(room.id));
   }
 }

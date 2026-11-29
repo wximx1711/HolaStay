@@ -2,7 +2,7 @@ import { label, message, money } from "../utils/format";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, Building2, MapPin, SlidersHorizontal } from "lucide-react";
-import { api, type PublicRoom } from "../services/api";
+import { api, mediaUrl, type PublicRoom } from "../services/api";
 import { Empty, ErrorBox } from "../components/common";
 
 export function RoomCard({ room }: { room: PublicRoom }) {
@@ -11,9 +11,18 @@ export function RoomCard({ room }: { room: PublicRoom }) {
       to={`/rooms/${room.id}`}
       className="group overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
     >
-      <div className="grid h-40 place-items-center bg-gradient-to-br from-orange-100 to-amber-50 text-terracotta">
-        <Building2 size={44} />
-      </div>
+      {room.imageIds.length ? (
+        <img
+          src={mediaUrl(room.imageIds[0])}
+          alt={`Ảnh ${room.title}`}
+          className="h-40 w-full object-cover"
+          loading="lazy"
+        />
+      ) : (
+        <div className="grid h-40 place-items-center bg-gradient-to-br from-orange-100 to-amber-50 text-terracotta">
+          <Building2 size={44} />
+        </div>
+      )}
       <div className="p-5">
         <div className="flex flex-wrap gap-2 text-xs font-bold">
           <span className="rounded-full bg-olive-bg px-3 py-1 text-olive">
@@ -63,8 +72,8 @@ export function Discovery() {
       .then((data) => {
         if (active) {
           setRooms(data.content);
-          setTotal(data.totalElements);
-          setTotalPages(data.totalPages);
+          setTotal(data.page.totalElements);
+          setTotalPages(data.page.totalPages);
           setError("");
         }
       })

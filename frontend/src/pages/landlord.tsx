@@ -2,6 +2,7 @@ import { label, message, money } from "../utils/format";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   api,
+  mediaUrl,
   type ManagedRoom,
   type OwnedViewing,
   type Property,
@@ -268,6 +269,55 @@ export function LandlordDashboard() {
                   <p className="mt-2 text-sm text-red-700">
                     Lý do: {room.moderationReason}
                   </p>
+                )}
+                {room.imageIds.length > 0 && (
+                  <div className="mt-3 flex gap-2 overflow-x-auto">
+                    {room.imageIds.map((imageId) => (
+                      <div key={imageId} className="shrink-0">
+                        <img
+                          src={mediaUrl(imageId, "landlord")}
+                          alt={`Ảnh ${room.title}`}
+                          className="h-20 w-24 rounded-lg object-cover"
+                        />
+                        {(room.listingStatus === "DRAFT" ||
+                          room.listingStatus === "REJECTED") && (
+                          <button
+                            disabled={busy}
+                            onClick={() =>
+                              void run(
+                                () => api.deleteRoomImage(imageId),
+                                "Đã xóa ảnh.",
+                              )
+                            }
+                            className="mt-1 block text-xs font-semibold text-red-700 disabled:opacity-50"
+                          >
+                            Xóa ảnh
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {(room.listingStatus === "DRAFT" ||
+                  room.listingStatus === "REJECTED") && (
+                  <label className="mt-3 block text-sm font-semibold">
+                    Thêm ảnh phòng (JPEG, PNG hoặc WebP, tối đa 5 MB)
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      disabled={busy}
+                      className="mt-1 block w-full text-xs"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file)
+                          void run(
+                            () => api.uploadRoomImage(room.id, file),
+                            "Đã tải ảnh lên.",
+                          );
+                        event.target.value = "";
+                      }}
+                    />
+                  </label>
                 )}
                 {(room.listingStatus === "DRAFT" ||
                   room.listingStatus === "REJECTED") && (

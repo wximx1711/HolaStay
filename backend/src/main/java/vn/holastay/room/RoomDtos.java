@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 public final class RoomDtos {
@@ -48,7 +49,8 @@ public final class RoomDtos {
       String area,
       String address,
       String occupancyStatus,
-      String verificationStatus) {}
+      String verificationStatus,
+      List<UUID> imageIds) {}
 
   public record ManagedRoom(
       UUID id,
@@ -68,5 +70,6 @@ public final class RoomDtos {
       String occupancyStatus,
       String verificationStatus,
       boolean visible,
-      String moderationReason) {}
+      String moderationReason,
+      List<UUID> imageIds) {}
 }

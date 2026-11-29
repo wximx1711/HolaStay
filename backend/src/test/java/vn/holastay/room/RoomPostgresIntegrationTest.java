@@ -4,16 +4,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
+import java.util.Base64;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import vn.holastay.media.MediaService;
+import vn.holastay.media.RoomMediaRepository;
 import vn.holastay.property.Property;
 import vn.holastay.property.PropertyRepository;
 import vn.holastay.room.RoomDtos.CreateRoom;
@@ -40,6 +47,14 @@ class RoomPostgresIntegrationTest {
   @Autowired private RoomService service;
   @Autowired private VerificationService verification;
   @Autowired private ViewingService viewing;
+  @Autowired private MediaService media;
+  @Autowired private RoomMediaRepository mediaRecords;
+  private Path uploadedPath;
+
+  @AfterEach
+  void cleanupImage() throws Exception {
+    if (uploadedPath != null) Files.deleteIfExists(uploadedPath);
+  }
 
   @Test
   @Transactional
@@ -86,11 +101,33 @@ class RoomPostgresIntegrationTest {
     assertThrows(ResponseStatusException.class, () -> service.publicRoom(draft.id()));
     assertThrows(
         ResponseStatusException.class,
+        () ->
+            media.upload(
+                owner.email,
+                draft.id(),
+                new MockMultipartFile("file", "fake.png", "image/png", "not an image".getBytes())));
+    byte[] png =
+        Base64.getDecoder()
+            .decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9YpK9mEAAAAASUVORK5CYII=");
+    UUID imageId =
+        media.upload(
+            owner.email, draft.id(), new MockMultipartFile("file", "room.png", "image/png", png));
+    uploadedPath = Path.of("uploads", mediaRecords.findById(imageId).orElseThrow().storageKey);
+    assertThat(media.landlordImage(owner.email, imageId).bytes()).isEqualTo(png);
+    assertThrows(
+        ResponseStatusException.class,
+        () -> media.landlordImage("integration-other@holastay.example.invalid", imageId));
+    assertThrows(ResponseStatusException.class, () -> media.publicImage(imageId));
+    assertThrows(
+        ResponseStatusException.class,
         () -> service.submit("integration-other@holastay.example.invalid", draft.id()));
     service.submit(owner.email, draft.id());
     assertThrows(ResponseStatusException.class, () -> service.publicRoom(draft.id()));
     service.approve(draft.id());
     assertThat(service.publicRoom(draft.id()).rentVnd()).isEqualTo(2_000_000);
+    assertThat(service.publicRoom(draft.id()).imageIds()).containsExactly(imageId);
+    assertThat(media.publicImage(imageId).bytes()).isEqualTo(png);
     assertThat(
             service
                 .publicRooms(0, 10, "Test room", null, null, null, false, "newest")

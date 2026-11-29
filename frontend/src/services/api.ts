@@ -2,9 +2,12 @@
 export type Account = { email: string; displayName: string; role: Role };
 export type Page<T> = {
   content: T[];
-  totalElements: number;
-  totalPages: number;
-  number: number;
+  page: {
+    totalElements: number;
+    totalPages: number;
+    number: number;
+    size: number;
+  };
 };
 export type PublicRoom = {
   id: string;
@@ -24,6 +27,7 @@ export type PublicRoom = {
   address: string;
   occupancyStatus: string;
   verificationStatus: string;
+  imageIds: string[];
 };
 export type CostQuote = {
   monthlyVnd: number;
@@ -51,6 +55,7 @@ export type ManagedRoom = {
   verificationStatus: string;
   visible: boolean;
   moderationReason: string | null;
+  imageIds: string[];
 };
 export type Property = {
   id: string;
@@ -75,6 +80,11 @@ export type OwnedViewing = {
 };
 
 const base = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+export const mediaUrl = (
+  id: string,
+  scope: "public" | "landlord" | "admin" = "public",
+) =>
+  `${base}/api/v1/${scope === "public" ? "media" : `${scope}/media`}/${encodeURIComponent(id)}`;
 
 export class ApiError extends Error {
   constructor(
@@ -88,7 +98,8 @@ export class ApiError extends Error {
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const method = init.method?.toUpperCase() || "GET";
   const headers = new Headers(init.headers);
-  if (init.body) headers.set("Content-Type", "application/json");
+  if (init.body && !(init.body instanceof FormData))
+    headers.set("Content-Type", "application/json");
   if (!["GET", "HEAD", "OPTIONS"].includes(method)) {
     const csrf = await fetch(`${base}/api/v1/auth/csrf`, {
       credentials: "include",
@@ -183,6 +194,21 @@ export const api = {
     request<ManagedRoom>("/api/v1/landlord/rooms", {
       method: "POST",
       body: JSON.stringify(data),
+    }),
+  uploadRoomImage: (id: string, file: File) => {
+    const form = new FormData();
+    form.set("file", file);
+    return request<{ id: string }>(
+      `/api/v1/landlord/rooms/${encodeURIComponent(id)}/media`,
+      {
+        method: "POST",
+        body: form,
+      },
+    );
+  },
+  deleteRoomImage: (id: string) =>
+    request<void>(`/api/v1/landlord/media/${encodeURIComponent(id)}`, {
+      method: "DELETE",
     }),
   submitRoom: (id: string) =>
     request<ManagedRoom>(

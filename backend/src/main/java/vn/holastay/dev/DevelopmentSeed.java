@@ -1,14 +1,21 @@
 package vn.holastay.dev;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import vn.holastay.media.RoomMedia;
+import vn.holastay.media.RoomMediaRepository;
 import vn.holastay.property.Property;
 import vn.holastay.property.PropertyRepository;
 import vn.holastay.room.Room;
@@ -22,23 +29,32 @@ import vn.holastay.user.UserAccountRepository;
 public class DevelopmentSeed implements ApplicationRunner {
   private static final String[] AREAS = {"Hòa Lạc", "Thạch Thất", "Quốc Oai", "Sơn Tây"};
   private static final String[] TYPES = {"Phòng khép kín", "Studio", "Phòng có gác"};
+  private static final String[] IMAGES = {
+    "hoa-lac-room.png", "thach-that-studio.png", "quoc-oai-loft.png", "son-tay-room.png"
+  };
   private final UserAccountRepository accounts;
   private final PropertyRepository properties;
   private final RoomRepository rooms;
   private final PasswordEncoder encoder;
+  private final RoomMediaRepository media;
+  private final Path mediaRoot;
   private final String password;
 
   public DevelopmentSeed(
       UserAccountRepository accounts,
       PropertyRepository properties,
       RoomRepository rooms,
+      RoomMediaRepository media,
       PasswordEncoder encoder,
-      @Value("${DEV_SEED_PASSWORD:}") String password) {
+      @Value("${DEV_SEED_PASSWORD:}") String password,
+      @Value("${MEDIA_STORAGE_PATH:uploads}") String mediaPath) {
     this.accounts = accounts;
     this.properties = properties;
     this.rooms = rooms;
+    this.media = media;
     this.encoder = encoder;
     this.password = password;
+    this.mediaRoot = Path.of(mediaPath).toAbsolutePath().normalize();
   }
 
   @Override
@@ -52,7 +68,10 @@ public class DevelopmentSeed implements ApplicationRunner {
     for (int i = 1; i <= AREAS.length; i++) {
       if (accounts.findByEmailIgnoreCase(email(i)).isPresent()) existing++;
     }
-    if (existing == AREAS.length) return;
+    if (existing == AREAS.length) {
+      seedImages();
+      return;
+    }
     if (existing != 0) {
       throw new IllegalStateException(
           "Development seed accounts are incomplete; inspect data manually");
@@ -98,6 +117,32 @@ public class DevelopmentSeed implements ApplicationRunner {
         room.occupancyStatus = roomIndex == 3 ? "OCCUPIED" : "AVAILABLE";
         rooms.save(room);
       }
+    }
+    seedImages();
+  }
+
+  private void seedImages() {
+    Path assets = Path.of("database", "dev-assets");
+    if (!Files.isDirectory(assets)) assets = Path.of("..", "database", "dev-assets");
+    if (!Files.isDirectory(assets)) {
+      throw new IllegalStateException("Development image assets not found in database/dev-assets");
+    }
+    try {
+      Files.createDirectories(mediaRoot);
+      for (int index = 0; index < AREAS.length; index++) {
+        UserAccount owner = accounts.findByEmailIgnoreCase(email(index + 1)).orElseThrow();
+        Property property = properties.findByOwnerIdOrderByCreatedAtDesc(owner.id).getFirst();
+        Path source = assets.resolve(IMAGES[index]);
+        for (Room room : rooms.findByPropertyId(property.id, PageRequest.of(0, 30)).getContent()) {
+          if (media.countByRoomId(room.id) > 0) continue;
+          String key = UUID.randomUUID().toString();
+          Path target = mediaRoot.resolve(key);
+          Files.copy(source, target);
+          media.save(new RoomMedia(room.id, key, "image/png", (short) 0, Files.size(target)));
+        }
+      }
+    } catch (IOException exception) {
+      throw new IllegalStateException("Development image seed failed", exception);
     }
   }
 

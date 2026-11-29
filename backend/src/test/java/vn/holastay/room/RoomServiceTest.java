@@ -19,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.web.server.ResponseStatusException;
+import vn.holastay.media.MediaService;
 import vn.holastay.property.Property;
 import vn.holastay.property.PropertyRepository;
 import vn.holastay.room.RoomDtos.CreateRoom;
@@ -30,11 +31,12 @@ class RoomServiceTest {
   @Mock RoomRepository rooms;
   @Mock PropertyRepository properties;
   @Mock UserAccountRepository accounts;
+  @Mock MediaService media;
   RoomService service;
 
   @BeforeEach
   void setUp() {
-    service = new RoomService(rooms, properties, accounts);
+    service = new RoomService(rooms, properties, accounts, media);
   }
 
   @Test
@@ -124,6 +126,19 @@ class RoomServiceTest {
     when(properties.findById(property.id)).thenReturn(Optional.of(property));
     when(accounts.findByEmailIgnoreCase(alice.email)).thenReturn(Optional.of(alice));
     assertThrows(ResponseStatusException.class, () -> service.submit(alice.email, room.id));
+  }
+
+  @Test
+  void draftRoomNeedsAnImageBeforeSubmission() {
+    UserAccount owner =
+        new UserAccount("owner@example.test", "hash", "Owner", UserAccount.Role.LANDLORD);
+    Property property = new Property(owner.id, "A", "Address", "Area");
+    Room room = new Room(property.id, "Room", "studio", BigDecimal.TEN, (short) 1, 100, 0);
+    when(rooms.findById(room.id)).thenReturn(Optional.of(room));
+    when(properties.findById(property.id)).thenReturn(Optional.of(property));
+    when(accounts.findByEmailIgnoreCase(owner.email)).thenReturn(Optional.of(owner));
+    when(media.imageIds(room.id)).thenReturn(java.util.List.of());
+    assertThrows(ResponseStatusException.class, () -> service.submit(owner.email, room.id));
   }
 
   @Test

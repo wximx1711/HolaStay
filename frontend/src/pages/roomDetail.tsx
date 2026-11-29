@@ -2,7 +2,12 @@ import { label, message, money } from "../utils/format";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Building2, MapPin } from "lucide-react";
-import { api, type CostQuote, type PublicRoom } from "../services/api";
+import {
+  api,
+  mediaUrl,
+  type CostQuote,
+  type PublicRoom,
+} from "../services/api";
 import { ErrorBox } from "../components/common";
 
 export function RoomDetail() {
@@ -16,6 +21,7 @@ export function RoomDetail() {
   const [bookingError, setBookingError] = useState("");
   const [bookingReference, setBookingReference] = useState("");
   const [bookingBusy, setBookingBusy] = useState(false);
+  const [selectedImage, setSelectedImage] = useState(0);
   useEffect(() => {
     if (id)
       api
@@ -89,10 +95,43 @@ export function RoomDetail() {
       </Link>
       <div className="mt-6 grid gap-8 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <div className="grid h-72 place-items-center rounded-2xl bg-gradient-to-br from-orange-100 to-amber-50 text-terracotta">
-            <Building2 size={64} />
-            <span className="sr-only">Chưa có ảnh phòng</span>
-          </div>
+          {room.imageIds.length ? (
+            <>
+              <img
+                src={mediaUrl(room.imageIds[selectedImage] || room.imageIds[0])}
+                alt={`Ảnh phòng ${room.title}`}
+                className="h-72 w-full rounded-2xl object-cover sm:h-96"
+              />
+              {room.imageIds.length > 1 && (
+                <div
+                  className="mt-3 flex gap-2 overflow-x-auto"
+                  aria-label="Ảnh phòng"
+                >
+                  {room.imageIds.map((imageId, index) => (
+                    <button
+                      key={imageId}
+                      type="button"
+                      onClick={() => setSelectedImage(index)}
+                      className={`shrink-0 rounded-lg border-2 ${selectedImage === index ? "border-terracotta" : "border-transparent"}`}
+                      aria-label={`Xem ảnh ${index + 1}`}
+                    >
+                      <img
+                        src={mediaUrl(imageId)}
+                        alt=""
+                        className="h-16 w-20 rounded-md object-cover"
+                        loading="lazy"
+                      />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="grid h-72 place-items-center rounded-2xl bg-gradient-to-br from-orange-100 to-amber-50 text-terracotta">
+              <Building2 size={64} />
+              <span className="sr-only">Chưa có ảnh phòng</span>
+            </div>
+          )}
           <h1 className="mt-6 text-3xl font-black">{room.title}</h1>
           <p className="mt-4 whitespace-pre-line leading-7 text-espresso-muted">
             {room.description}

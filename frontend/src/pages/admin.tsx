@@ -2,6 +2,7 @@ import { label, message, money } from "../utils/format";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   api,
+  mediaUrl,
   type ManagedRoom,
   type PendingVerification,
 } from "../services/api";
@@ -141,6 +142,18 @@ export function AdminDashboard() {
                 <p className="mt-1 text-xs text-espresso-muted">
                   Trạng thái xác minh: {label(room.verificationStatus)}
                 </p>
+                {room.imageIds.length > 0 && (
+                  <div className="mt-3 flex gap-2 overflow-x-auto">
+                    {room.imageIds.map((imageId) => (
+                      <img
+                        key={imageId}
+                        src={mediaUrl(imageId, "admin")}
+                        alt={`Ảnh ${room.title}`}
+                        className="h-20 w-24 shrink-0 rounded-lg object-cover"
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
               <div className="flex flex-col gap-2 sm:items-end">
                 <div className="flex gap-2">
