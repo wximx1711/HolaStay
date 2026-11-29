@@ -10,6 +10,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,6 +23,8 @@ import vn.holastay.room.RoomService;
 
 @Service
 public class AssistantService {
+  private static final Logger log = LoggerFactory.getLogger(AssistantService.class);
+
   public record Reply(String answer, List<PublicRoom> recommendations) {}
 
   private static final Pattern EMAIL =
@@ -154,7 +158,9 @@ public class AssistantService {
                               "temperature",
                               0,
                               "maxOutputTokens",
-                              100,
+                              512,
+                              "thinkingConfig",
+                              Map.of("thinkingLevel", "minimal"),
                               "responseMimeType",
                               "application/json")))
               : json.writeValueAsString(
@@ -182,8 +188,10 @@ public class AssistantService {
       else requestBuilder.header("Authorization", "Bearer " + apiKey);
       HttpRequest request = requestBuilder.build();
       HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-      if (response.statusCode() != 200 || response.body().length() > 20_000)
+      if (response.statusCode() != 200 || response.body().length() > 20_000) {
+        log.warn("AI provider returned HTTP {}", response.statusCode());
         throw new IllegalStateException();
+      }
       JsonNode result = json.readTree(response.body());
       String content =
           "gemini".equals(provider)
@@ -199,6 +207,7 @@ public class AssistantService {
       if (content.length() > 500) throw new IllegalStateException();
       return json.readTree(content);
     } catch (Exception exception) {
+      log.warn("AI provider request failed: {}", exception.getClass().getSimpleName());
       throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "AI provider is unavailable");
     }
   }

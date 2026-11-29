@@ -50,7 +50,7 @@ npm run dev
 
 Người đã đăng nhập có thể đổi mật khẩu và tên hiển thị tại `/account`. Admin quản lý trạng thái tài khoản Chủ trọ trong `/admin`. Khóa tài khoản thu hồi phiên và tạm ẩn phòng, ảnh và báo giá của Chủ trọ khỏi API công khai. Đăng ký yêu cầu xác thực email bằng OTP; quên mật khẩu gửi mã reset qua SMTP. Dùng Mailpit tại `http://127.0.0.1:8025` với các biến `MAIL_*` trong `.env` để kiểm thử local. Google Login chưa hoạt động.
 
-AI Assistant dùng API Gemini ở backend. Khóa chỉ đặt trong `.env` bị Git bỏ qua: `AI_PROVIDER=gemini`, `AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta`, `AI_MODEL=gemini-4-hydrogen`, `AI_API_KEY=...`. Mặc định `AI_ENABLED=false`. Chỉ đổi thành `true` sau khi xác nhận project Gemini đang ở free tier trong Google AI Studio; model có free tier nhưng project paid tier có thể bị tính phí. Khởi động lại backend sau khi đổi. Widget hiển thị chính xác trạng thái chưa khả dụng khi tắt AI. Không đặt khóa trong biến `VITE_*`.
+AI Assistant dùng API Gemini ở backend. Khóa chỉ đặt trong `.env` bị Git bỏ qua: `AI_PROVIDER=gemini`, `AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta`, `AI_MODEL=gemini-3.6-flash`, `AI_API_KEY=...`. Mặc định `AI_ENABLED=false`. Chỉ đổi thành `true` sau khi xác nhận project Gemini đang ở free tier trong Google AI Studio; model có free tier nhưng project paid tier có thể bị tính phí. Khởi động lại backend sau khi đổi. Widget hiển thị chính xác trạng thái chưa khả dụng khi tắt AI. Không đặt khóa trong biến `VITE_*`. Google hiện liệt kê Hydrogen và 3.7 Flash là các model free-tier mới hơn, nhưng chúng trả 503/timeout trong lần thử local; 3.6 Flash đã trả lời thành công.
 
 ## Kiểm tra mã nguồn
 
