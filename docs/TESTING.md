@@ -2,6 +2,8 @@
 
 ## Room report checkpoint — 2026-11-29
 
+- Admin audit: backend 25/25 including PostgreSQL journal write/query; browser report dismissal persisted `ROOM_REPORT_DISMISSED` and displayed it in Admin journal; Landlord audit GET returned 403. Frontend format/typecheck/lint/build passed. Audit write coverage is limited to listed Admin decisions; authentication and Landlord edits are not audited yet.
+
 - Landlord navigation: browser opened properties, create room, owned rooms and viewing sections and checked layout at five widths: **PASS**. Creation transitions after a successful POST are implemented but have **NOT** yet been exercised in a browser in this checkpoint.
 
 - Admin tab UI: `npm run format`, `typecheck`, `lint`, `build`, final `format:check`: **PASS**. Browser selected all six Admin sections and checked visibility/overflow; Guest report → Admin dismissal journey rerun: **PASS**. The browser script initially clicked before the Admin page rendered, then was fixed to wait for the navigation element.

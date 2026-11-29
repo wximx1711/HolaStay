@@ -17,6 +17,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import vn.holastay.admin.AuditService;
 import vn.holastay.config.SecurityConfig;
 import vn.holastay.user.UserAccount;
 import vn.holastay.user.UserAccountRepository;
@@ -32,6 +33,7 @@ class RoomHttpSecurityTest {
   private static final Instant SESSION_STAMP = Instant.parse("2026-01-01T00:00:00Z");
   @Autowired MockMvc mvc;
   @MockitoBean RoomService rooms;
+  @MockitoBean AuditService audit;
   @MockitoBean UserAccountRepository accounts;
 
   @BeforeEach

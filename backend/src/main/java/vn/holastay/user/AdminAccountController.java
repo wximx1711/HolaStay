@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
+import vn.holastay.admin.AuditService;
 
 @RestController
 @RequestMapping("/api/v1/admin/accounts")
@@ -35,9 +36,11 @@ public class AdminAccountController {
   }
 
   private final UserAccountRepository accounts;
+  private final AuditService audit;
 
-  public AdminAccountController(UserAccountRepository accounts) {
+  public AdminAccountController(UserAccountRepository accounts, AuditService audit) {
     this.accounts = accounts;
+    this.audit = audit;
   }
 
   @GetMapping
@@ -95,12 +98,13 @@ public class AdminAccountController {
     }
     target.status = UserAccount.Status.SUSPENDED;
     target.updatedAt = Instant.now();
+    audit.record(principal.getName(), "LANDLORD_SUSPENDED", "USER", id);
     return AccountView.of(target);
   }
 
   @PostMapping("/{id}/activate")
   @Transactional
-  public AccountView activate(@PathVariable UUID id) {
+  public AccountView activate(@PathVariable UUID id, Principal principal) {
     UserAccount target =
         accounts.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     if (target.role == UserAccount.Role.ADMIN || target.status != UserAccount.Status.SUSPENDED) {
@@ -109,6 +113,7 @@ public class AdminAccountController {
     }
     target.status = UserAccount.Status.ACTIVE;
     target.updatedAt = Instant.now();
+    audit.record(principal.getName(), "LANDLORD_ACTIVATED", "USER", id);
     return AccountView.of(target);
   }
 }

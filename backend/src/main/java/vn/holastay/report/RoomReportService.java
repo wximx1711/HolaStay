@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import vn.holastay.admin.AuditService;
 import vn.holastay.room.Room;
 import vn.holastay.room.RoomRepository;
 import vn.holastay.room.RoomService;
@@ -31,16 +32,19 @@ public class RoomReportService {
   private final RoomRepository rooms;
   private final RoomService roomService;
   private final UserAccountRepository accounts;
+  private final AuditService audit;
 
   public RoomReportService(
       RoomReportRepository reports,
       RoomRepository rooms,
       RoomService roomService,
-      UserAccountRepository accounts) {
+      UserAccountRepository accounts,
+      AuditService audit) {
     this.reports = reports;
     this.rooms = rooms;
     this.roomService = roomService;
     this.accounts = accounts;
+    this.audit = audit;
   }
 
   @Transactional
@@ -103,6 +107,11 @@ public class RoomReportService {
     report.adminNotes = notes.trim();
     report.handledBy = accounts.findByEmailIgnoreCase(adminEmail).orElseThrow().id;
     report.handledAt = Instant.now();
+    audit.record(
+        adminEmail,
+        "HIDDEN".equals(action) ? "ROOM_REPORT_HIDDEN" : "ROOM_REPORT_DISMISSED",
+        "ROOM_REPORT",
+        report.id);
     return view(report);
   }
 

@@ -141,6 +141,14 @@ export type AdminSummary = {
   pendingReports: number;
   requestedMovingOrders: number;
 };
+export type AuditEntry = {
+  id: string;
+  actorEmail: string | null;
+  action: string;
+  resourceType: string;
+  resourceId: string | null;
+  occurredAt: string;
+};
 export type MovingPackage = {
   id: string;
   name: string;
@@ -214,6 +222,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export const api = {
   adminSummary: () => request<AdminSummary>("/api/v1/admin/dashboard"),
+  adminAudit: (page = 0) =>
+    request<Page<AuditEntry>>(`/api/v1/admin/audit?page=${page}`),
   assistantStatus: () =>
     request<{ available: boolean }>("/api/v1/assistant/status"),
   assistantChat: (question: string) =>

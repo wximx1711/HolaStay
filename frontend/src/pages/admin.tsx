@@ -12,6 +12,7 @@ import { Empty, ErrorBox } from "../components/common";
 import { AdminMoving } from "./adminMoving";
 import { AdminAccounts } from "./adminAccounts";
 import { AdminReports } from "./adminReports";
+import { AdminAudit } from "./adminAudit";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { toast } from "../components/toast";
 
@@ -26,6 +27,7 @@ export function AdminDashboard() {
     "#report-queue",
     "#moving-management",
     "#account-management",
+    "#audit-log",
   ]);
   const [activeSection, setActiveSection] = useState(() =>
     sections.has(window.location.hash)
@@ -227,6 +229,7 @@ export function AdminDashboard() {
           ["#report-queue", "Báo cáo tin"],
           ["#moving-management", "Chuyển trọ"],
           ["#account-management", "Tài khoản"],
+          ["#audit-log", "Nhật ký"],
         ].map(([href, text]) => (
           <a
             key={href}
@@ -549,6 +552,7 @@ export function AdminDashboard() {
       {activeSection === "#moving-management" && <AdminMoving />}
       {activeSection === "#report-queue" && <AdminReports />}
       {activeSection === "#account-management" && <AdminAccounts />}
+      {activeSection === "#audit-log" && <AdminAudit />}
       {approvalTarget && (
         <ConfirmDialog
           title="Duyệt tin đăng?"

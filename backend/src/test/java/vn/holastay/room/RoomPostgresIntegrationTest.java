@@ -20,6 +20,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import vn.holastay.admin.AdminDashboardController;
+import vn.holastay.admin.AuditService;
 import vn.holastay.media.MediaService;
 import vn.holastay.media.RoomMediaRepository;
 import vn.holastay.moving.MovingService;
@@ -61,6 +62,7 @@ class RoomPostgresIntegrationTest {
   @Autowired private MovingService moving;
   @Autowired private AdminAccountController adminAccounts;
   @Autowired private AdminDashboardController dashboard;
+  @Autowired private AuditService audit;
   @Autowired private RoomReportService reports;
   @Autowired private RoomRepository roomRecords;
   private Path uploadedPath;
@@ -122,6 +124,13 @@ class RoomPostgresIntegrationTest {
         ResponseStatusException.class,
         () -> reports.decide(reportId, admin.email, "INVALID", "Checked in person"));
     reports.decide(reportId, admin.email, "HIDDEN", "Listing violates the stated terms");
+    assertThat(audit.recent(0).getContent())
+        .anySatisfy(
+            entry -> {
+              assertThat(entry.action()).isEqualTo("ROOM_REPORT_HIDDEN");
+              assertThat(entry.resourceId()).isEqualTo(reportId);
+              assertThat(entry.actorEmail()).isEqualTo(admin.email);
+            });
     assertThrows(ResponseStatusException.class, () -> service.publicRoom(room.id));
     assertThat(room.listingStatus).isEqualTo("REJECTED");
     assertThat(room.verificationStatus).isEqualTo("UNVERIFIED");
@@ -254,7 +263,7 @@ class RoomPostgresIntegrationTest {
     assertThrows(ResponseStatusException.class, () -> service.publicRoom(draft.id()));
     assertThrows(ResponseStatusException.class, () -> service.costQuote(draft.id(), 100, 4));
     assertThrows(ResponseStatusException.class, () -> media.publicImage(imageId));
-    adminAccounts.activate(owner.id);
+    adminAccounts.activate(owner.id, () -> admin.email);
     assertThat(service.publicRoom(draft.id()).id()).isEqualTo(draft.id());
     assertThrows(
         ResponseStatusException.class,
