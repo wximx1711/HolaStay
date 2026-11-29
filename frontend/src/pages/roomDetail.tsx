@@ -1,5 +1,5 @@
 import { label, message, money } from "../utils/format";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Building2, MapPin } from "lucide-react";
 import { api, type CostQuote, type PublicRoom } from "../services/api";
@@ -13,6 +13,9 @@ export function RoomDetail() {
   const [estimatedWaterM3, setEstimatedWaterM3] = useState(4);
   const [quote, setQuote] = useState<CostQuote | null>(null);
   const [quoteError, setQuoteError] = useState("");
+  const [bookingError, setBookingError] = useState("");
+  const [bookingReference, setBookingReference] = useState("");
+  const [bookingBusy, setBookingBusy] = useState(false);
   useEffect(() => {
     if (id)
       api
@@ -41,6 +44,29 @@ export function RoomDetail() {
       active = false;
     };
   }, [id, estimatedKwh, estimatedWaterM3]);
+  const bookViewing = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!id) return;
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    setBookingBusy(true);
+    setBookingError("");
+    setBookingReference("");
+    try {
+      const result = await api.createViewing(
+        id,
+        String(data.get("guestName")),
+        String(data.get("guestEmail")),
+        new Date(String(data.get("desiredAt"))).toISOString(),
+      );
+      setBookingReference(result.id);
+      form.reset();
+    } catch (err) {
+      setBookingError(message(err));
+    } finally {
+      setBookingBusy(false);
+    }
+  };
   if (error)
     return (
       <div className="mx-auto max-w-4xl px-4 py-12">
@@ -178,9 +204,63 @@ export function RoomDetail() {
           </div>
           <p className="mt-5 text-xs leading-5 text-espresso-muted">
             Ước tính dựa trên mức sử dụng bạn nhập; hóa đơn thực tế có thể khác.
-            Liên hệ và đặt lịch sẽ mở khi có quy trình lưu yêu cầu trên hệ
-            thống.
           </p>
+          {room.occupancyStatus === "AVAILABLE" && (
+            <form
+              onSubmit={(event) => void bookViewing(event)}
+              className="mt-6 space-y-3 border-t border-orange-100 pt-5"
+            >
+              <h2 className="font-bold">Đặt lịch xem phòng</h2>
+              <p className="text-xs text-espresso-muted">
+                Chủ trọ sẽ nhận yêu cầu và xác nhận lịch. Email chỉ hiển thị cho
+                chủ trọ của phòng này.
+              </p>
+              <label className="block text-sm font-semibold">
+                Tên của bạn
+                <input
+                  name="guestName"
+                  required
+                  maxLength={120}
+                  className="mt-1 block w-full rounded-lg border p-2"
+                />
+              </label>
+              <label className="block text-sm font-semibold">
+                Email liên hệ
+                <input
+                  name="guestEmail"
+                  type="email"
+                  required
+                  maxLength={320}
+                  className="mt-1 block w-full rounded-lg border p-2"
+                />
+              </label>
+              <label className="block text-sm font-semibold">
+                Thời gian mong muốn
+                <input
+                  name="desiredAt"
+                  type="datetime-local"
+                  required
+                  className="mt-1 block w-full rounded-lg border p-2"
+                />
+              </label>
+              <button
+                disabled={bookingBusy}
+                className="w-full rounded-lg bg-olive px-4 py-2.5 font-bold text-white disabled:opacity-50"
+              >
+                Gửi yêu cầu xem phòng
+              </button>
+              {bookingError && (
+                <p role="alert" className="text-sm text-red-700">
+                  {bookingError}
+                </p>
+              )}
+              {bookingReference && (
+                <p role="status" className="break-all text-sm text-olive">
+                  Đã gửi yêu cầu. Mã tham chiếu: {bookingReference}
+                </p>
+              )}
+            </form>
+          )}
         </aside>
       </div>
     </article>

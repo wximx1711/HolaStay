@@ -23,6 +23,8 @@ public class SecurityConfig {
                 .hasRole("LANDLORD")
                 .requestMatchers("/api/v1/auth/**")
                 .permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/rooms/*/viewing-requests")
+                .permitAll()
                 .requestMatchers(
                     HttpMethod.GET, "/api/v1/rooms/**", "/api/v1/locations", "/api/v1/amenities")
                 .permitAll()

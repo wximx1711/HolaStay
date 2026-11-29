@@ -57,3 +57,9 @@
 - Added Flyway V2 for inspection time, reviewed-state consistency and one pending request per room. Landlord may request verification only for own approved room. Admin sees a pending queue and must provide inspection time and detailed internal notes to mark a room verified. Admin cannot verify an owned listing; review notes stay private. No demo room is seeded as verified.
 - Real PostgreSQL integration test covers request ownership and review transitions; suite remains 15/15. Live HTTP request, invalid approval (400), Admin rejection (204) and public `REJECTED` status passed. Frontend format/typecheck/lint/build passed. Physical inspection and browser UI E2E have not been performed.
 - Remaining major workflows: room media, reviews, viewing appointments, moving orders, admin management breadth, and full responsive/browser acceptance. Deployment guard remains active.
+
+### Viewing appointments follow-up
+
+- Added Flyway V3 and real Guest viewing request → Landlord inbox → confirm/decline workflow. Guest email remains private to the owning Landlord; no public listing response includes it. Future time, available published room, one pending slot and owner checks are enforced server-side.
+- Real PostgreSQL integration suite passed 15/15 after adding appointment assertions. Live HTTP checks passed: Guest creation, owner inbox/confirmation, other Landlord list empty and decision 404, missing CSRF 403, past time 400. Frontend format/typecheck/lint/build passed. The appointment remains stored in development PostgreSQL.
+- Remaining: image upload/gallery, reviews, moving service/order, admin management breadth, browser E2E, and UX acceptance. No production deployment.

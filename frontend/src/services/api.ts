@@ -64,6 +64,15 @@ export type PendingVerification = {
   roomTitle: string;
   requestedAt: string;
 };
+export type OwnedViewing = {
+  id: string;
+  roomId: string;
+  roomTitle: string;
+  guestName: string;
+  guestEmail: string;
+  desiredAt: string;
+  status: string;
+};
 
 const base = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 
@@ -116,6 +125,26 @@ export const api = {
   costQuote: (id: string, electricityKwh: number, waterM3: number) =>
     request<CostQuote>(
       `/api/v1/rooms/${encodeURIComponent(id)}/cost-quote?electricityKwh=${electricityKwh}&waterM3=${waterM3}`,
+    ),
+  createViewing: (
+    id: string,
+    guestName: string,
+    guestEmail: string,
+    desiredAt: string,
+  ) =>
+    request<{ id: string; status: string }>(
+      `/api/v1/rooms/${encodeURIComponent(id)}/viewing-requests`,
+      {
+        method: "POST",
+        body: JSON.stringify({ guestName, guestEmail, desiredAt }),
+      },
+    ),
+  ownedViewings: () =>
+    request<OwnedViewing[]>("/api/v1/landlord/viewing-requests"),
+  decideViewing: (id: string, confirm: boolean) =>
+    request<OwnedViewing>(
+      `/api/v1/landlord/viewing-requests/${encodeURIComponent(id)}/${confirm ? "confirm" : "decline"}`,
+      { method: "POST" },
     ),
   me: () => request<Account>("/api/v1/auth/me"),
   login: (email: string, password: string) =>

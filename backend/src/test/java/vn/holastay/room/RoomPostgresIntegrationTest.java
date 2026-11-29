@@ -20,6 +20,7 @@ import vn.holastay.room.RoomDtos.CreateRoom;
 import vn.holastay.user.UserAccount;
 import vn.holastay.user.UserAccountRepository;
 import vn.holastay.verification.VerificationService;
+import vn.holastay.viewing.ViewingService;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @EnabledIfEnvironmentVariable(named = "TEST_DATABASE_URL", matches = ".+")
@@ -38,6 +39,7 @@ class RoomPostgresIntegrationTest {
   @Autowired private PropertyRepository properties;
   @Autowired private RoomService service;
   @Autowired private VerificationService verification;
+  @Autowired private ViewingService viewing;
 
   @Test
   @Transactional
@@ -96,6 +98,20 @@ class RoomPostgresIntegrationTest {
         .isEqualTo(1);
     assertThat(service.costQuote(draft.id(), 100, 4).monthlyVnd()).isEqualTo(2_895_000);
     assertThat(service.costQuote(draft.id(), 100, 4).moveInVnd()).isEqualTo(4_895_000);
+    assertThrows(
+        ResponseStatusException.class,
+        () ->
+            viewing.create(
+                draft.id(), "Guest", "guest@example.invalid", Instant.now().minusSeconds(60)));
+    var appointment =
+        viewing.create(
+            draft.id(), "Guest", "guest@example.invalid", Instant.now().plusSeconds(86_400));
+    assertThat(viewing.owned(owner.email)).hasSize(1);
+    assertThat(viewing.owned("integration-other@holastay.example.invalid")).isEmpty();
+    assertThrows(
+        ResponseStatusException.class,
+        () -> viewing.decide("integration-other@holastay.example.invalid", appointment.id(), true));
+    assertThat(viewing.decide(owner.email, appointment.id(), true).status()).isEqualTo("CONFIRMED");
     assertThrows(
         ResponseStatusException.class,
         () -> verification.request("integration-other@holastay.example.invalid", draft.id()));

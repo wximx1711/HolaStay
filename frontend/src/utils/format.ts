@@ -13,6 +13,9 @@ const statusLabel: Record<string, string> = {
   ARCHIVED: "Đã lưu trữ",
   UNVERIFIED: "Chưa xác minh",
   VERIFIED: "Đã xác minh",
+  PENDING: "Đang chờ",
+  CONFIRMED: "Đã xác nhận",
+  DECLINED: "Đã từ chối",
 };
 export const label = (value: string) => statusLabel[value] || value;
 export const message = (error: unknown) =>

@@ -1,19 +1,30 @@
 import { label, message, money } from "../utils/format";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, type ManagedRoom, type Property } from "../services/api";
+import {
+  api,
+  type ManagedRoom,
+  type OwnedViewing,
+  type Property,
+} from "../services/api";
 import { Empty, ErrorBox, Field } from "../components/common";
 
 export function LandlordDashboard() {
   const [properties, setProperties] = useState<Property[]>([]);
   const [rooms, setRooms] = useState<ManagedRoom[]>([]);
+  const [viewings, setViewings] = useState<OwnedViewing[]>([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const refresh = useCallback(async () => {
     try {
-      const [p, r] = await Promise.all([api.properties(), api.ownedRooms()]);
+      const [p, r, v] = await Promise.all([
+        api.properties(),
+        api.ownedRooms(),
+        api.ownedViewings(),
+      ]);
       setProperties(p);
       setRooms(r.content);
+      setViewings(v);
       setError("");
     } catch (err) {
       setError(message(err));
@@ -21,11 +32,12 @@ export function LandlordDashboard() {
   }, []);
   useEffect(() => {
     let active = true;
-    Promise.all([api.properties(), api.ownedRooms()])
-      .then(([propertiesResult, roomsResult]) => {
+    Promise.all([api.properties(), api.ownedRooms(), api.ownedViewings()])
+      .then(([propertiesResult, roomsResult, viewingsResult]) => {
         if (active) {
           setProperties(propertiesResult);
           setRooms(roomsResult.content);
+          setViewings(viewingsResult);
         }
       })
       .catch((err) => {
@@ -289,6 +301,65 @@ export function LandlordDashboard() {
                       Yêu cầu xác minh
                     </button>
                   )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+      <section className="mt-10">
+        <h2 className="mb-4 text-xl font-bold">Yêu cầu xem phòng</h2>
+        {viewings.length === 0 ? (
+          <Empty text="Chưa có yêu cầu xem phòng." />
+        ) : (
+          <div className="space-y-3">
+            {viewings.map((viewing) => (
+              <div
+                key={viewing.id}
+                className="rounded-2xl border border-orange-100 bg-white p-5"
+              >
+                <h3 className="font-bold">{viewing.roomTitle}</h3>
+                <p className="mt-1 text-sm">
+                  {viewing.guestName} ·{" "}
+                  <a
+                    className="text-terracotta underline"
+                    href={`mailto:${viewing.guestEmail}`}
+                  >
+                    {viewing.guestEmail}
+                  </a>
+                </p>
+                <p className="mt-1 text-sm text-espresso-muted">
+                  Mong muốn:{" "}
+                  {new Date(viewing.desiredAt).toLocaleString("vi-VN")} ·{" "}
+                  {label(viewing.status)}
+                </p>
+                {viewing.status === "PENDING" && (
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        void run(
+                          () => api.decideViewing(viewing.id, true),
+                          "Đã xác nhận lịch xem phòng.",
+                        )
+                      }
+                      className="rounded-lg bg-olive px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+                    >
+                      Xác nhận
+                    </button>
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        void run(
+                          () => api.decideViewing(viewing.id, false),
+                          "Đã từ chối lịch xem phòng.",
+                        )
+                      }
+                      className="rounded-lg border border-red-300 px-4 py-2 text-sm font-bold text-red-700 disabled:opacity-50"
+                    >
+                      Từ chối
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
