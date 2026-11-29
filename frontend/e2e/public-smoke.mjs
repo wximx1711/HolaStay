@@ -40,6 +40,11 @@ try {
   const firstRoomUrl = await page.$eval('a[href^="/rooms/"]', (anchor) => anchor.href);
   await page.goto(firstRoomUrl, { waitUntil: 'networkidle2' });
   await page.waitForFunction(() => document.body.textContent?.includes('Ước tính hàng tháng'));
+  const reportForm = await page.$('form:has(textarea[name="details"]):has(select[name="reason"])');
+  if (!reportForm) throw new Error('Room report form is missing');
+  await page.$eval('details:has(form textarea[name="details"]) summary', (summary) => summary.click());
+  const reportVisible = await page.$eval('textarea[name="details"]', (field) => field.getClientRects().length > 0);
+  if (!reportVisible) throw new Error('Room report form did not open');
   await page.goto(baseUrl + '/login', { waitUntil: 'networkidle2' });
   await page.evaluate(() => [...document.querySelectorAll('form button')].find((button) => button.textContent?.includes('Đăng nhập'))?.click());
   await page.waitForSelector('#email-error');

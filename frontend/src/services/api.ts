@@ -122,6 +122,16 @@ export type PendingReview = PublicReview & {
   roomTitle: string;
   authorEmail: string;
 };
+export type RoomReport = {
+  id: string;
+  roomId: string;
+  roomTitle: string;
+  reporterEmail: string;
+  reason: string;
+  details: string;
+  status: string;
+  createdAt: string;
+};
 export type MovingPackage = {
   id: string;
   name: string;
@@ -239,6 +249,30 @@ export const api = {
       {
         method: "POST",
         body: JSON.stringify(data),
+      },
+    ),
+  createRoomReport: (
+    id: string,
+    email: string,
+    reason: string,
+    details: string,
+  ) =>
+    request<{ id: string; status: string }>(
+      `/api/v1/rooms/${encodeURIComponent(id)}/reports`,
+      { method: "POST", body: JSON.stringify({ email, reason, details }) },
+    ),
+  pendingRoomReports: (page = 0) =>
+    request<Page<RoomReport>>(`/api/v1/admin/reports?page=${page}`),
+  decideRoomReport: (
+    id: string,
+    action: "DISMISSED" | "HIDDEN",
+    notes: string,
+  ) =>
+    request<RoomReport>(
+      `/api/v1/admin/reports/${encodeURIComponent(id)}/decision`,
+      {
+        method: "POST",
+        body: JSON.stringify({ action, notes }),
       },
     ),
   pendingReviews: () => request<PendingReview[]>("/api/v1/admin/reviews"),

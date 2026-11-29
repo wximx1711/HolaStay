@@ -10,6 +10,7 @@ import {
 import { Empty, ErrorBox } from "../components/common";
 import { AdminMoving } from "./adminMoving";
 import { AdminAccounts } from "./adminAccounts";
+import { AdminReports } from "./adminReports";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { toast } from "../components/toast";
 
@@ -160,6 +161,7 @@ export function AdminDashboard() {
           ["#pending-listings", `Tin chờ duyệt (${rooms.length})`],
           ["#verification-queue", `Xác minh (${verifications.length})`],
           ["#review-queue", `Đánh giá (${reviews.length})`],
+          ["#report-queue", "Báo cáo tin"],
           ["#moving-management", "Chuyển trọ"],
           ["#account-management", "Tài khoản"],
         ].map(([href, text]) => (
@@ -468,6 +470,7 @@ export function AdminDashboard() {
         )}
       </section>
       <AdminMoving />
+      <AdminReports />
       <AdminAccounts />
       {approvalTarget && (
         <ConfirmDialog

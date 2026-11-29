@@ -4,7 +4,7 @@ Website tìm phòng trọ tại Hòa Lạc. Mã nguồn gồm React/Vite ở `fr
 
 ## Trạng thái
 
-Giao diện dùng API cho tìm phòng, xem chi tiết, ảnh phòng, đăng nhập, đăng ký chủ trọ, tạo khu trọ/phòng, gửi và duyệt tin, yêu cầu xác minh thực địa, đặt lịch xem phòng và đánh giá có kiểm duyệt. Chỉ tin đã duyệt và công khai hiển thị cho khách. PostgreSQL 17, Flyway và seed development đã được kiểm chứng trên máy local; ước tính chi phí do backend tính. Bản local **chưa được nghiệm thu**: chuyển trọ chưa hoàn thiện. Build triển khai kết hợp vẫn bị chặn trong `scripts/DEPLOYMENT_BLOCKED`.
+Giao diện dùng API cho tìm phòng, xem chi tiết, ảnh phòng, đăng nhập, đăng ký chủ trọ, tạo khu trọ/phòng, gửi và duyệt tin, yêu cầu xác minh thực địa, đặt lịch xem phòng, đánh giá có kiểm duyệt, dịch vụ chuyển trọ và báo cáo tin vi phạm. Chỉ tin đã duyệt và công khai hiển thị cho khách. PostgreSQL 17, Flyway và seed development đã được kiểm chứng trên máy local; ước tính chi phí do backend tính. Bản local **chưa được nghiệm thu toàn hệ thống**: browser E2E và một số chức năng quản trị/bảo mật vẫn chưa hoàn tất. Build triển khai kết hợp vẫn bị chặn trong `scripts/DEPLOYMENT_BLOCKED`.
 
 ## Chạy local trên Windows
 

@@ -1,5 +1,11 @@
 # Testing status
 
+## Room report checkpoint — 2026-11-29
+
+- Backend: `spotless:apply verify -q` with `TEST_DATABASE_URL=jdbc:postgresql://localhost:5432/holastay_test`: **PASS, 25 tests, 0 failures/errors/skips**. PostgreSQL integration covers public-only report submission, duplicate denial, invalid decision, Admin hide, public invisibility, verification reset and repeated-decision denial.
+- Frontend: `npm run format`, `typecheck`, `lint`, `build`: **PASS**. `npm run test:e2e`: **PASS**, 30 responsive route checks plus public search/map/compare/detail/auth validation and report form visibility.
+- Live local dev: Flyway V9 migrated `holastay_dev`, health `UP`, frontend HTTP 200. Browser submission and Admin decision with resulting database query: **NOT TESTED**. Google live OAuth and production deployment: **BLOCKED/NOT TESTED**.
+
 Run `cd frontend && npm ci && npm run build` and `cd backend && .\mvnw.cmd test` on Windows. Run `./mvnw test` on Unix. `scripts/build.ps1` or `scripts/build.sh` builds the combined JAR.
 
 As of 2026-11-29, four backend unit tests pass: public approved query selection, hidden room rejection, ownership enforcement on room creation and invalid listing transition. Frontend build and backend package pass. The first combined build passed mechanically, then a safety gate was added: combined build and Docker image now intentionally fail until the legacy frontend dataset and client-side admin are removed. PostgreSQL migration, HTTP integration, CSRF/session, upload, E2E and Docker checks have not been run. Docker and PostgreSQL are unavailable in the current local environment. A passing Maven package does not verify database startup.

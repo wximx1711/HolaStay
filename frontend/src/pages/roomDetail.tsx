@@ -28,6 +28,9 @@ export function RoomDetail() {
   const [reviewError, setReviewError] = useState("");
   const [reviewNotice, setReviewNotice] = useState("");
   const [reviewBusy, setReviewBusy] = useState(false);
+  const [reportBusy, setReportBusy] = useState(false);
+  const [reportError, setReportError] = useState("");
+  const [reportDone, setReportDone] = useState(false);
   useEffect(() => {
     if (id)
       api
@@ -120,6 +123,30 @@ export function RoomDetail() {
       setReviewError(message(err));
     } finally {
       setReviewBusy(false);
+    }
+  };
+  const submitReport = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!id) return;
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    setReportBusy(true);
+    setReportError("");
+    try {
+      await api.createRoomReport(
+        id,
+        String(data.get("email")),
+        String(data.get("reason")),
+        String(data.get("details")),
+      );
+      setReportDone(true);
+      toast.success("Đã gửi báo cáo. Quản trị viên sẽ kiểm tra tin đăng.");
+      form.reset();
+    } catch (err) {
+      setReportError(message(err));
+      toast.error(message(err));
+    } finally {
+      setReportBusy(false);
     }
   };
   if (error)
@@ -453,6 +480,74 @@ export function RoomDetail() {
             </p>
           )}
         </form>
+      </section>
+      <section className="mt-10 border-t border-orange-100 pt-6">
+        <details className="rounded-2xl border border-orange-100 bg-white p-5">
+          <summary className="cursor-pointer font-semibold text-terracotta">
+            Báo cáo tin đăng có vấn đề
+          </summary>
+          <p className="mt-3 text-sm text-espresso-muted">
+            Báo cáo được gửi riêng cho quản trị viên. Email của bạn không hiển
+            thị công khai.
+          </p>
+          {reportDone ? (
+            <p role="status" className="mt-3 text-sm text-olive">
+              Báo cáo đã được ghi nhận.
+            </p>
+          ) : (
+            <form
+              onSubmit={(event) => void submitReport(event)}
+              className="mt-4 grid gap-3 sm:grid-cols-2"
+            >
+              <label className="text-sm font-semibold">
+                Email liên hệ
+                <input
+                  name="email"
+                  type="email"
+                  required
+                  maxLength={320}
+                  className="mt-1 block w-full rounded-lg border p-2"
+                />
+              </label>
+              <label className="text-sm font-semibold">
+                Lý do
+                <select
+                  name="reason"
+                  required
+                  className="mt-1 block w-full rounded-lg border p-2"
+                >
+                  <option value="FALSE_INFORMATION">
+                    Thông tin không đúng
+                  </option>
+                  <option value="UNAVAILABLE">Phòng không còn cho thuê</option>
+                  <option value="FRAUD">Nghi ngờ lừa đảo</option>
+                  <option value="OTHER">Vấn đề khác</option>
+                </select>
+              </label>
+              <label className="text-sm font-semibold sm:col-span-2">
+                Mô tả vấn đề
+                <textarea
+                  name="details"
+                  required
+                  minLength={20}
+                  maxLength={1000}
+                  className="mt-1 block min-h-24 w-full rounded-lg border p-2"
+                />
+              </label>
+              <button
+                disabled={reportBusy}
+                className="rounded-lg bg-terracotta px-4 py-2 font-bold text-white disabled:opacity-50 sm:col-span-2"
+              >
+                Gửi báo cáo
+              </button>
+              {reportError && (
+                <p role="alert" className="text-sm text-red-700 sm:col-span-2">
+                  {reportError}
+                </p>
+              )}
+            </form>
+          )}
+        </details>
       </section>
     </article>
   );

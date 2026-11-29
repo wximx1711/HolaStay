@@ -2,6 +2,13 @@
 
 Requires PostgreSQL running and the setup in [README](../README.md). Record actual results before declaring acceptance.
 
+## Tin vi phạm
+
+1. Mở một phòng đã duyệt, mở “Báo cáo tin đăng có vấn đề”. Nhập email, chọn lý do và mô tả ít nhất 20 ký tự; gửi và xác nhận thông báo thành công chỉ xuất hiện sau HTTP 201.
+2. Gửi lại cùng email và phòng trong vòng bảy ngày: phải nhận lỗi 409, không tạo thêm báo cáo. Báo cáo cho phòng chưa công khai phải nhận 404.
+3. Đăng nhập Admin, mở “Báo cáo tin”, kiểm tra email người báo cáo chỉ xuất hiện ở Dashboard Admin. Chọn “Không vi phạm” hoặc “Ẩn tin”; hành động ẩn phải có lý do và hộp xác nhận.
+4. Sau khi ẩn, phòng biến mất khỏi tìm kiếm, chi tiết, ảnh và báo giá công khai; Landlord thấy lý do, chỉnh sửa và gửi duyệt lại. Không tự khôi phục nhãn xác minh.
+
 1. Guest: open `/`, search by keyword and area, set price and availability, change sort, open an approved room, change cost inputs. Confirm unpublished room ID returns 404.
 2. Landlord: register, log in, create a property and a room with full fee declarations, submit. Confirm only owned properties/rooms appear. Confirm direct `/admin` access is denied.
 3. Admin: log in with the bootstrap account, review the pending list, reject with a reason, then verify the landlord sees that reason. Create another room and approve it; confirm public visibility without a false verification badge.

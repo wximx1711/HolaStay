@@ -24,6 +24,7 @@ import vn.holastay.media.RoomMediaRepository;
 import vn.holastay.moving.MovingService;
 import vn.holastay.property.Property;
 import vn.holastay.property.PropertyRepository;
+import vn.holastay.report.RoomReportService;
 import vn.holastay.review.ReviewService;
 import vn.holastay.room.RoomDtos.CreateRoom;
 import vn.holastay.user.AdminAccountController;
@@ -58,7 +59,74 @@ class RoomPostgresIntegrationTest {
   @Autowired private ReviewService reviews;
   @Autowired private MovingService moving;
   @Autowired private AdminAccountController adminAccounts;
+  @Autowired private RoomReportService reports;
+  @Autowired private RoomRepository roomRecords;
   private Path uploadedPath;
+
+  @Test
+  @Transactional
+  void roomReportsRequirePublicRoomAndAdminDecisionHidesIt() {
+    String suffix = UUID.randomUUID().toString().substring(0, 8);
+    UserAccount owner =
+        accounts.save(
+            new UserAccount(
+                "report-owner-" + suffix + "@example.invalid",
+                "hash",
+                "Owner",
+                UserAccount.Role.LANDLORD));
+    UserAccount admin =
+        accounts.save(
+            new UserAccount(
+                "report-admin-" + suffix + "@example.invalid",
+                "hash",
+                "Admin",
+                UserAccount.Role.ADMIN));
+    Property property =
+        properties.save(new Property(owner.id, "Report property", "Test address", "Hoa Lac"));
+    Room room =
+        roomRecords.save(
+            new Room(
+                property.id,
+                "Report room",
+                "Studio",
+                BigDecimal.valueOf(25),
+                (short) 2,
+                2_000_000,
+                1_000_000));
+    assertThrows(
+        ResponseStatusException.class,
+        () ->
+            reports.create(
+                room.id, "guest@example.invalid", "FRAUD", "A sufficiently detailed report"));
+    room.listingStatus = "APPROVED";
+    room.visible = true;
+    room.electricityVnd = 3500L;
+    room.waterVnd = 80000L;
+    room.internetVnd = 100000L;
+    room.serviceVnd = 50000L;
+    room.parkingVnd = 75000L;
+    UUID reportId =
+        reports.create(room.id, "guest@example.invalid", "FRAUD", "A sufficiently detailed report");
+    assertThat(reports.pending(0, 12).getContent())
+        .extracting(RoomReportService.ReportView::id)
+        .contains(reportId);
+    assertThrows(
+        ResponseStatusException.class,
+        () ->
+            reports.create(
+                room.id, "GUEST@example.invalid", "FRAUD", "Repeated report with same email"));
+    assertThrows(
+        ResponseStatusException.class,
+        () -> reports.decide(reportId, admin.email, "INVALID", "Checked in person"));
+    reports.decide(reportId, admin.email, "HIDDEN", "Listing violates the stated terms");
+    assertThrows(ResponseStatusException.class, () -> service.publicRoom(room.id));
+    assertThat(room.listingStatus).isEqualTo("REJECTED");
+    assertThat(room.verificationStatus).isEqualTo("UNVERIFIED");
+    assertThat(room.moderationReason).isEqualTo("Listing violates the stated terms");
+    assertThrows(
+        ResponseStatusException.class,
+        () -> reports.decide(reportId, admin.email, "DISMISSED", "Another decision"));
+  }
 
   @AfterEach
   void cleanupImage() throws Exception {

@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-11-29 — Violation reports continuation
+
+- Added Flyway V9 `room_reports` with private reporter email, reason, status, Admin notes and handling metadata. Guest report API accepts only approved, visible rooms; duplicate reports by the same email and room within seven days return 409. Guest writes use CSRF and the existing public-write rate limit. Admin can dismiss a report or hide an approved room with a reason; hiding resets public visibility and verification status, and the landlord must edit/resubmit for moderation.
+- Added report form to room details and a report queue to the Admin dashboard with a confirmation dialog before hiding. Reporter email is returned only by the Admin API. No public DTO includes reports or reporter email.
+- `backend/mvnw.cmd spotless:apply verify -q` passed **25/25** tests with `TEST_DATABASE_URL` pointing to `holastay_test`, including a new PostgreSQL report flow test. Flyway V9 applied successfully to local `holastay_dev` on restart; backend health UP and frontend HTTP 200. Frontend format/typecheck/lint/build passed. Browser smoke passed 30 responsive checks and opened the report form on a real room detail page. A full browser report submission and Admin decision journey has not yet been tested.
+- Remaining Master Prompt items include Google OIDC without credentials, comprehensive browser E2E, Admin audit/statistics, deeper validation and notification coverage, amenity editing, and production readiness checks. Deployment guard remains active. No deployment or paid API call was made in this module.
+
 ## 2026-11-29
 
 - Re-read the user specification and 76-page pitch deck.
