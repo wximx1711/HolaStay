@@ -2,6 +2,8 @@
 
 ## Room report checkpoint — 2026-11-29
 
+- OTP/reset form UX: browser verified `#verify-code-error`, `#reset-code-error`, `#reset-password-error` on invalid submissions, then completed real Mailpit OTP and reset journeys. Frontend format/typecheck/lint/build: **PASS**. Rate-limit, expired-code and resend behavior have backend tests but were **NOT** exercised in this browser run.
+
 - Authentication UI + Mailpit: **PASS** for registration, OTP delivery/verification, login/logout, reset request/OTP/completion and new-password login in real Edge. This was local SMTP testing only; external email delivery and Google OAuth remain **NOT TESTED/BLOCKED**.
 - Final public regression after audit/auth journey: `npm run test:e2e` **PASS**, 30 responsive page checks plus room filter/map/compare/detail and inline auth validation. Backend health `UP`, frontend HTTP 200; both remain running locally.
 

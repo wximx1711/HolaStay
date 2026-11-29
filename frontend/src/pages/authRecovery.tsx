@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { api } from "../services/api";
+import { api, ApiError } from "../services/api";
 import { message } from "../utils/format";
+import { toast } from "../components/toast";
 
 function masked(email: string) {
   const [name, domain] = email.split("@");
@@ -23,6 +24,7 @@ export function VerifyEmailPage() {
       : "",
   );
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   useEffect(() => {
     if (cooldown <= 0) return;
     const timer = window.setTimeout(() => setCooldown(cooldown - 1), 1000);
@@ -30,13 +32,22 @@ export function VerifyEmailPage() {
   }, [cooldown]);
   const verify = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const errors: Record<string, string> = {};
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+      errors.email = "Nhập email hợp lệ.";
+    if (!/^\d{6}$/.test(code)) errors.code = "Nhập mã gồm đúng 6 chữ số.";
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) return;
     setBusy(true);
     setError("");
     try {
       await api.verifyEmail(email.trim(), code);
       navigate("/login?verified=1", { replace: true });
+      toast.success("Email đã được xác thực. Bạn có thể đăng nhập.");
     } catch (err) {
-      setError(message(err));
+      if (err instanceof ApiError && err.status === 400)
+        setFieldErrors({ code: "Mã không đúng hoặc đã hết hạn." });
+      else setError(message(err));
     } finally {
       setBusy(false);
     }
@@ -50,6 +61,7 @@ export function VerifyEmailPage() {
       setNotice(
         `Nếu tài khoản hợp lệ, mã mới đã được gửi tới ${masked(email)}.`,
       );
+      toast.info("Yêu cầu gửi lại mã đã được ghi nhận.");
     } catch (err) {
       setError(message(err));
     } finally {
@@ -72,6 +84,7 @@ export function VerifyEmailPage() {
       )}
       <form
         onSubmit={(event) => void verify(event)}
+        noValidate
         className="mt-5 space-y-4 rounded-2xl border border-orange-100 bg-white p-6"
       >
         <label className="block text-sm font-semibold">
@@ -80,10 +93,26 @@ export function VerifyEmailPage() {
             type="email"
             required
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setFieldErrors((current) => ({ ...current, email: "" }));
+            }}
+            aria-invalid={Boolean(fieldErrors.email)}
+            aria-describedby={
+              fieldErrors.email ? "verify-email-error" : undefined
+            }
             autoComplete="email"
             className="mt-1 block w-full rounded-lg border p-2"
           />
+          {fieldErrors.email && (
+            <span
+              id="verify-email-error"
+              role="alert"
+              className="mt-1 block text-xs text-red-700"
+            >
+              {fieldErrors.email}
+            </span>
+          )}
         </label>
         <label className="block text-sm font-semibold">
           Mã xác thực
@@ -95,9 +124,25 @@ export function VerifyEmailPage() {
             maxLength={6}
             required
             value={code}
-            onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
+            onChange={(event) => {
+              setCode(event.target.value.replace(/\D/g, ""));
+              setFieldErrors((current) => ({ ...current, code: "" }));
+            }}
+            aria-invalid={Boolean(fieldErrors.code)}
+            aria-describedby={
+              fieldErrors.code ? "verify-code-error" : undefined
+            }
             className="mt-1 block w-full rounded-lg border p-2 tracking-widest"
           />
+          {fieldErrors.code && (
+            <span
+              id="verify-code-error"
+              role="alert"
+              className="mt-1 block text-xs text-red-700"
+            >
+              {fieldErrors.code}
+            </span>
+          )}
         </label>
         {error && (
           <p role="alert" className="text-sm text-red-700">
@@ -204,20 +249,30 @@ export function ResetPasswordPage() {
   const [newPassword, setNewPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (newPassword !== confirm) {
-      setError("Mật khẩu xác nhận không khớp.");
-      return;
-    }
+    const errors: Record<string, string> = {};
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+      errors.email = "Nhập email hợp lệ.";
+    if (!/^\d{6}$/.test(code)) errors.code = "Nhập mã gồm đúng 6 chữ số.";
+    if (newPassword.length < 12 || newPassword.length > 128)
+      errors.newPassword = "Mật khẩu cần 12–128 ký tự.";
+    if (newPassword !== confirm)
+      errors.confirm = "Mật khẩu xác nhận không khớp.";
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) return;
     setBusy(true);
     setError("");
     try {
       await api.completePasswordReset(email.trim(), code, newPassword);
       navigate("/login?passwordChanged=1", { replace: true });
+      toast.success("Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.");
     } catch (err) {
-      setError(message(err));
+      if (err instanceof ApiError && err.status === 400)
+        setFieldErrors({ code: "Mã không đúng hoặc đã hết hạn." });
+      else setError(message(err));
     } finally {
       setBusy(false);
     }
@@ -231,6 +286,7 @@ export function ResetPasswordPage() {
       </p>
       <form
         onSubmit={(event) => void submit(event)}
+        noValidate
         className="mt-5 space-y-4 rounded-2xl border border-orange-100 bg-white p-6"
       >
         <label className="block text-sm font-semibold">
@@ -239,9 +295,25 @@ export function ResetPasswordPage() {
             type="email"
             required
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value);
+              setFieldErrors((current) => ({ ...current, email: "" }));
+            }}
+            aria-invalid={Boolean(fieldErrors.email)}
+            aria-describedby={
+              fieldErrors.email ? "reset-email-error" : undefined
+            }
             className="mt-1 block w-full rounded-lg border p-2"
           />
+          {fieldErrors.email && (
+            <span
+              id="reset-email-error"
+              role="alert"
+              className="mt-1 block text-xs text-red-700"
+            >
+              {fieldErrors.email}
+            </span>
+          )}
         </label>
         <label className="block text-sm font-semibold">
           Mã đặt lại
@@ -253,9 +325,23 @@ export function ResetPasswordPage() {
             maxLength={6}
             required
             value={code}
-            onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
+            onChange={(event) => {
+              setCode(event.target.value.replace(/\D/g, ""));
+              setFieldErrors((current) => ({ ...current, code: "" }));
+            }}
+            aria-invalid={Boolean(fieldErrors.code)}
+            aria-describedby={fieldErrors.code ? "reset-code-error" : undefined}
             className="mt-1 block w-full rounded-lg border p-2"
           />
+          {fieldErrors.code && (
+            <span
+              id="reset-code-error"
+              role="alert"
+              className="mt-1 block text-xs text-red-700"
+            >
+              {fieldErrors.code}
+            </span>
+          )}
         </label>
         <label className="block text-sm font-semibold">
           Mật khẩu mới
@@ -266,9 +352,29 @@ export function ResetPasswordPage() {
             maxLength={128}
             autoComplete="new-password"
             value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
+            onChange={(event) => {
+              setNewPassword(event.target.value);
+              setFieldErrors((current) => ({
+                ...current,
+                newPassword: "",
+                confirm: "",
+              }));
+            }}
+            aria-invalid={Boolean(fieldErrors.newPassword)}
+            aria-describedby={
+              fieldErrors.newPassword ? "reset-password-error" : undefined
+            }
             className="mt-1 block w-full rounded-lg border p-2"
           />
+          {fieldErrors.newPassword && (
+            <span
+              id="reset-password-error"
+              role="alert"
+              className="mt-1 block text-xs text-red-700"
+            >
+              {fieldErrors.newPassword}
+            </span>
+          )}
         </label>
         <label className="block text-sm font-semibold">
           Xác nhận mật khẩu
@@ -279,9 +385,25 @@ export function ResetPasswordPage() {
             maxLength={128}
             autoComplete="new-password"
             value={confirm}
-            onChange={(event) => setConfirm(event.target.value)}
+            onChange={(event) => {
+              setConfirm(event.target.value);
+              setFieldErrors((current) => ({ ...current, confirm: "" }));
+            }}
+            aria-invalid={Boolean(fieldErrors.confirm)}
+            aria-describedby={
+              fieldErrors.confirm ? "reset-confirm-error" : undefined
+            }
             className="mt-1 block w-full rounded-lg border p-2"
           />
+          {fieldErrors.confirm && (
+            <span
+              id="reset-confirm-error"
+              role="alert"
+              className="mt-1 block text-xs text-red-700"
+            >
+              {fieldErrors.confirm}
+            </span>
+          )}
         </label>
         {error && (
           <p role="alert" className="text-sm text-red-700">
