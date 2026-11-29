@@ -2,6 +2,8 @@
 
 ## 2026-11-29 — Violation reports continuation
 
+- Landlord UI/UX follow-up: management is split into four focused sections (properties, create room, owned rooms, viewings). A new landlord without properties starts at the property form; successful creation advances to the next relevant section. Browser opened each section and checked authenticated responsive layouts at 375/390/768/1280/1440 px without overflow. Frontend format/typecheck/lint/build passed. This change does not alter existing backend workflows.
+
 - UI/UX follow-up: Admin Dashboard now shows one workflow at a time through six navigation sections. The previous single mobile page was over 6,000 px tall; the default pending-listing view is shorter and other queues load when selected. Browser exercised each section and checked no horizontal overflow, while authenticated dashboard tests still passed at five widths. Full report submission/dismissal browser journey was rerun after the change and passed. QA-only pending report from an initial timing failure was closed.
 
 - Follow-up: browser completed Guest report submission (HTTP 201), Admin login and dismissal (HTTP 200), and verified removal from the pending Admin API; no browser JS errors. One QA-only pending report from the initial script failure was closed in development data.

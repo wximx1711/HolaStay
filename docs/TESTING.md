@@ -2,6 +2,8 @@
 
 ## Room report checkpoint — 2026-11-29
 
+- Landlord navigation: browser opened properties, create room, owned rooms and viewing sections and checked layout at five widths: **PASS**. Creation transitions after a successful POST are implemented but have **NOT** yet been exercised in a browser in this checkpoint.
+
 - Admin tab UI: `npm run format`, `typecheck`, `lint`, `build`, final `format:check`: **PASS**. Browser selected all six Admin sections and checked visibility/overflow; Guest report → Admin dismissal journey rerun: **PASS**. The browser script initially clicked before the Admin page rendered, then was fixed to wait for the navigation element.
 
 - Follow-up browser journey: Guest report POST **201** and success state, Admin login and report dismissal POST **200**, pending queue/API updated, no page errors. Admin summary API **200**, rendered count matches API, authenticated dashboard responsive checks at five widths **PASS**. Hiding a room via browser remains **NOT TESTED**; its backend PostgreSQL transition is covered.

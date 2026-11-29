@@ -31,6 +31,15 @@ function readRoomInput(form: HTMLFormElement): RoomInput {
 }
 
 export function LandlordDashboard() {
+  const sections = new Set([
+    "#create-property",
+    "#create-room",
+    "#my-rooms",
+    "#viewing-requests",
+  ]);
+  const [activeSection, setActiveSection] = useState(() =>
+    sections.has(window.location.hash) ? window.location.hash : "#my-rooms",
+  );
   const [properties, setProperties] = useState<Property[]>([]);
   const [rooms, setRooms] = useState<ManagedRoom[]>([]);
   const [viewings, setViewings] = useState<OwnedViewing[]>([]);
@@ -62,6 +71,9 @@ export function LandlordDashboard() {
       .then(([propertiesResult, roomsResult, viewingsResult]) => {
         if (active) {
           setProperties(propertiesResult);
+          if (propertiesResult.length === 0 && !window.location.hash) {
+            setActiveSection("#create-property");
+          }
           setRooms(roomsResult.content);
           setViewings(viewingsResult);
         }
@@ -108,7 +120,11 @@ export function LandlordDashboard() {
         }),
       "Đã tạo khu trọ.",
     ).then((ok) => {
-      if (ok) form.reset();
+      if (ok) {
+        form.reset();
+        setActiveSection("#create-room");
+        window.location.hash = "create-room";
+      }
     });
   };
   const createRoom = (event: FormEvent<HTMLFormElement>) => {
@@ -118,7 +134,11 @@ export function LandlordDashboard() {
       () => api.createRoom(readRoomInput(form)),
       "Đã tạo bản nháp phòng.",
     ).then((ok) => {
-      if (ok) form.reset();
+      if (ok) {
+        form.reset();
+        setActiveSection("#my-rooms");
+        window.location.hash = "my-rooms";
+      }
     });
   };
   const updateRoom = (event: FormEvent<HTMLFormElement>, roomId: string) => {
@@ -158,25 +178,37 @@ export function LandlordDashboard() {
       >
         <a
           href="#create-property"
-          className="rounded-full border border-orange-200 bg-white px-4 py-2 font-semibold text-terracotta"
+          onClick={() => setActiveSection("#create-property")}
+          aria-current={
+            activeSection === "#create-property" ? "page" : undefined
+          }
+          className={`rounded-full border px-4 py-2 font-semibold ${activeSection === "#create-property" ? "border-terracotta bg-terracotta text-white" : "border-orange-200 bg-white text-terracotta"}`}
         >
           Khu trọ ({properties.length})
         </a>
         <a
           href="#create-room"
-          className="rounded-full border border-orange-200 bg-white px-4 py-2 font-semibold text-terracotta"
+          onClick={() => setActiveSection("#create-room")}
+          aria-current={activeSection === "#create-room" ? "page" : undefined}
+          className={`rounded-full border px-4 py-2 font-semibold ${activeSection === "#create-room" ? "border-terracotta bg-terracotta text-white" : "border-orange-200 bg-white text-terracotta"}`}
         >
           Tạo phòng
         </a>
         <a
           href="#my-rooms"
-          className="rounded-full border border-orange-200 bg-white px-4 py-2 font-semibold text-terracotta"
+          onClick={() => setActiveSection("#my-rooms")}
+          aria-current={activeSection === "#my-rooms" ? "page" : undefined}
+          className={`rounded-full border px-4 py-2 font-semibold ${activeSection === "#my-rooms" ? "border-terracotta bg-terracotta text-white" : "border-orange-200 bg-white text-terracotta"}`}
         >
           Phòng của tôi ({rooms.length})
         </a>
         <a
           href="#viewing-requests"
-          className="rounded-full border border-orange-200 bg-white px-4 py-2 font-semibold text-terracotta"
+          onClick={() => setActiveSection("#viewing-requests")}
+          aria-current={
+            activeSection === "#viewing-requests" ? "page" : undefined
+          }
+          className={`rounded-full border px-4 py-2 font-semibold ${activeSection === "#viewing-requests" ? "border-terracotta bg-terracotta text-white" : "border-orange-200 bg-white text-terracotta"}`}
         >
           Lịch xem ({viewings.length})
         </a>
@@ -186,10 +218,11 @@ export function LandlordDashboard() {
           <ErrorBox text={error} />
         </div>
       )}
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+      <div className="mt-8">
         <section
           id="create-property"
-          className="scroll-mt-24 rounded-2xl bg-white p-6 shadow-sm"
+          hidden={activeSection !== "#create-property"}
+          className="max-w-3xl scroll-mt-24 rounded-2xl bg-white p-6 shadow-sm"
         >
           <h2 className="text-xl font-bold">Tạo khu trọ</h2>
           <form onSubmit={createProperty} className="mt-4 space-y-3">
@@ -321,7 +354,8 @@ export function LandlordDashboard() {
         </section>
         <section
           id="create-room"
-          className="scroll-mt-24 rounded-2xl bg-white p-6 shadow-sm"
+          hidden={activeSection !== "#create-room"}
+          className="max-w-3xl scroll-mt-24 rounded-2xl bg-white p-6 shadow-sm"
         >
           <h2 className="text-xl font-bold">Tạo phòng</h2>
           {properties.length === 0 ? (
@@ -425,7 +459,11 @@ export function LandlordDashboard() {
           )}
         </section>
       </div>
-      <section id="my-rooms" className="mt-8 scroll-mt-24">
+      <section
+        id="my-rooms"
+        hidden={activeSection !== "#my-rooms"}
+        className="mt-8 scroll-mt-24"
+      >
         <h2 className="mb-4 text-xl font-bold">Phòng của tôi</h2>
         {rooms.length === 0 ? (
           <Empty text="Chưa có phòng nào." />
@@ -683,7 +721,11 @@ export function LandlordDashboard() {
           </div>
         )}
       </section>
-      <section id="viewing-requests" className="mt-10 scroll-mt-24">
+      <section
+        id="viewing-requests"
+        hidden={activeSection !== "#viewing-requests"}
+        className="mt-10 scroll-mt-24"
+      >
         <h2 className="mb-4 text-xl font-bold">Yêu cầu xem phòng</h2>
         {viewings.length === 0 ? (
           <Empty text="Chưa có yêu cầu xem phòng." />
