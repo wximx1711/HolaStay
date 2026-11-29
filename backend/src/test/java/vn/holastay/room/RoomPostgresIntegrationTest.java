@@ -180,6 +180,20 @@ class RoomPostgresIntegrationTest {
             reviews.create(
                 draft.id(),
                 completed.id,
+                completed.guestEmail,
+                "Past guest",
+                (short) 4,
+                "A scheduled time alone must not permit a review."));
+    assertThrows(
+        ResponseStatusException.class,
+        () -> viewing.reportVisit("integration-other@holastay.example.invalid", completed.id));
+    assertThat(viewing.reportVisit(owner.email, completed.id).status()).isEqualTo("VISITED");
+    assertThrows(
+        ResponseStatusException.class,
+        () ->
+            reviews.create(
+                draft.id(),
+                completed.id,
                 "wrong@holastay.example.invalid",
                 "Imposter",
                 (short) 4,
@@ -213,6 +227,33 @@ class RoomPostgresIntegrationTest {
         Instant.now(),
         "Visited the demonstration room and checked its condition in person.");
     assertThat(service.publicRoom(draft.id()).verificationStatus()).isEqualTo("VERIFIED");
+    assertThrows(
+        ResponseStatusException.class,
+        () ->
+            service.setOccupancy(
+                "integration-other@holastay.example.invalid", draft.id(), "OCCUPIED"));
+    assertThat(service.setOccupancy(owner.email, draft.id(), "OCCUPIED").occupancyStatus())
+        .isEqualTo("OCCUPIED");
+    var revised =
+        new CreateRoom(
+            property.id,
+            "Revised test room",
+            "A revised complete description for integration testing",
+            "Studio",
+            BigDecimal.valueOf(25),
+            (short) 2,
+            2_000_000,
+            2_000_000,
+            3_500L,
+            80_000L,
+            100_000L,
+            50_000L,
+            75_000L);
+    assertThrows(
+        ResponseStatusException.class,
+        () -> service.update("integration-other@holastay.example.invalid", draft.id(), revised));
+    assertThat(service.update(owner.email, draft.id(), revised).listingStatus()).isEqualTo("DRAFT");
+    assertThrows(ResponseStatusException.class, () -> service.publicRoom(draft.id()));
   }
 
   @Test

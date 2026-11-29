@@ -41,6 +41,12 @@ import vn.holastay.viewing.ViewingRequestRepository;
 public class DevelopmentSeed implements ApplicationRunner {
   private static final String[] AREAS = {"Hòa Lạc", "Thạch Thất", "Quốc Oai", "Sơn Tây"};
   private static final String[] TYPES = {"Phòng khép kín", "Studio", "Phòng có gác"};
+  private static final String[][] APPROXIMATE_COORDINATES = {
+    {"21.0190000", "105.5290000"},
+    {"21.0550000", "105.5810000"},
+    {"20.9950000", "105.6380000"},
+    {"21.1390000", "105.5050000"}
+  };
   private static final String[] IMAGES = {
     "hoa-lac-room.png", "thach-that-studio.png", "quoc-oai-loft.png", "son-tay-room.png"
   };
@@ -93,6 +99,7 @@ public class DevelopmentSeed implements ApplicationRunner {
       if (accounts.findByEmailIgnoreCase(email(i)).isPresent()) existing++;
     }
     if (existing == AREAS.length) {
+      seedCoordinates();
       seedImages();
       seedReviews();
       seedMoving();
@@ -118,6 +125,8 @@ public class DevelopmentSeed implements ApplicationRunner {
                   "Khu trọ minh họa " + AREAS[ownerIndex],
                   "Địa chỉ minh họa, " + AREAS[ownerIndex] + ", Hà Nội",
                   AREAS[ownerIndex]));
+      property.latitude = new BigDecimal(APPROXIMATE_COORDINATES[ownerIndex][0]);
+      property.longitude = new BigDecimal(APPROXIMATE_COORDINATES[ownerIndex][1]);
       for (int roomIndex = 0; roomIndex < 6; roomIndex++) {
         String type = TYPES[roomIndex % TYPES.length];
         long rent = 1_600_000L + ownerIndex * 250_000L + roomIndex * 180_000L;
@@ -147,6 +156,18 @@ public class DevelopmentSeed implements ApplicationRunner {
     seedImages();
     seedReviews();
     seedMoving();
+  }
+
+  private void seedCoordinates() {
+    for (int index = 0; index < AREAS.length; index++) {
+      UUID ownerId = accounts.findByEmailIgnoreCase(email(index + 1)).orElseThrow().id;
+      for (Property property : properties.findByOwnerIdOrderByCreatedAtDesc(ownerId)) {
+        if (property.latitude == null && property.longitude == null) {
+          property.latitude = new BigDecimal(APPROXIMATE_COORDINATES[index][0]);
+          property.longitude = new BigDecimal(APPROXIMATE_COORDINATES[index][1]);
+        }
+      }
+    }
   }
 
   private void seedMoving() {

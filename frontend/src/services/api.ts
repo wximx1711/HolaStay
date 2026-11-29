@@ -30,6 +30,8 @@ export type PublicRoom = {
   parkingVnd: number;
   area: string;
   address: string;
+  latitude: number | null;
+  longitude: number | null;
   occupancyStatus: string;
   verificationStatus: string;
   imageIds: string[];
@@ -48,6 +50,7 @@ export type ManagedRoom = {
   description: string;
   roomType: string;
   sizeM2: number;
+  maxOccupancy: number;
   rentVnd: number;
   depositVnd: number;
   electricityVnd: number | null;
@@ -62,11 +65,29 @@ export type ManagedRoom = {
   moderationReason: string | null;
   imageIds: string[];
 };
+export type RoomInput = {
+  propertyId: string;
+  title: string;
+  description: string;
+  roomType: string;
+  sizeM2: number;
+  maxOccupancy: number;
+  rentVnd: number;
+  depositVnd: number;
+  electricityVnd: number;
+  waterVnd: number;
+  internetVnd: number;
+  serviceVnd: number;
+  parkingVnd: number;
+};
+export type AssistantReply = { answer: string; recommendations: PublicRoom[] };
 export type Property = {
   id: string;
   name: string;
   address: string;
   area: string;
+  latitude: number | null;
+  longitude: number | null;
 };
 export type PendingVerification = {
   id: string;
@@ -89,6 +110,7 @@ export type PublicReview = {
   rating: number;
   body: string;
   createdAt: string;
+  visitEvidence: "LANDLORD_REPORTED" | "UNCONFIRMED";
 };
 export type PublicReviews = {
   count: number;
@@ -172,6 +194,13 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
+  assistantStatus: () =>
+    request<{ available: boolean }>("/api/v1/assistant/status"),
+  assistantChat: (question: string) =>
+    request<AssistantReply>("/api/v1/assistant/chat", {
+      method: "POST",
+      body: JSON.stringify({ question }),
+    }),
   rooms: (params: URLSearchParams) =>
     request<Page<PublicRoom>>(`/api/v1/rooms?${params}`),
   room: (id: string) =>
@@ -276,7 +305,39 @@ export const api = {
       `/api/v1/landlord/viewing-requests/${encodeURIComponent(id)}/${confirm ? "confirm" : "decline"}`,
       { method: "POST" },
     ),
+  reportVisit: (id: string) =>
+    request<OwnedViewing>(
+      `/api/v1/landlord/viewing-requests/${encodeURIComponent(id)}/report-visit`,
+      { method: "POST" },
+    ),
   me: () => request<Account>("/api/v1/auth/me"),
+  updateProfile: (displayName: string) =>
+    request<Account>("/api/v1/auth/profile", {
+      method: "PUT",
+      body: JSON.stringify({ displayName }),
+    }),
+  authFeatures: () =>
+    request<{ emailAvailable: boolean }>("/api/v1/auth/features"),
+  resendVerification: (email: string) =>
+    request<{ message: string }>("/api/v1/auth/verify-email/resend", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+  verifyEmail: (email: string, code: string) =>
+    request<void>("/api/v1/auth/verify-email", {
+      method: "POST",
+      body: JSON.stringify({ email, code }),
+    }),
+  requestPasswordReset: (email: string) =>
+    request<{ message: string }>("/api/v1/auth/password-reset/request", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+  completePasswordReset: (email: string, code: string, newPassword: string) =>
+    request<void>("/api/v1/auth/password-reset/complete", {
+      method: "POST",
+      body: JSON.stringify({ email, code, newPassword }),
+    }),
   changePassword: (currentPassword: string, newPassword: string) =>
     request<void>("/api/v1/auth/change-password", {
       method: "POST",
@@ -295,37 +356,56 @@ export const api = {
       body: JSON.stringify({ email, password }),
     }),
   register: (email: string, password: string, displayName: string) =>
-    request<Account>("/api/v1/auth/register", {
+    request<{ message: string }>("/api/v1/auth/register", {
       method: "POST",
       body: JSON.stringify({ email, password, displayName }),
     }),
   logout: () => request<void>("/api/v1/auth/logout", { method: "POST" }),
   properties: () => request<Property[]>("/api/v1/landlord/properties"),
-  createProperty: (data: { name: string; address: string; area: string }) =>
+  createProperty: (data: {
+    name: string;
+    address: string;
+    area: string;
+    latitude?: number | null;
+    longitude?: number | null;
+  }) =>
     request<Property>("/api/v1/landlord/properties", {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  updateProperty: (
+    id: string,
+    data: {
+      name: string;
+      address: string;
+      area: string;
+      latitude?: number | null;
+      longitude?: number | null;
+    },
+  ) =>
+    request<Property>(`/api/v1/landlord/properties/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
   ownedRooms: () => request<Page<ManagedRoom>>("/api/v1/landlord/rooms"),
-  createRoom: (data: {
-    propertyId: string;
-    title: string;
-    description: string;
-    roomType: string;
-    sizeM2: number;
-    maxOccupancy: number;
-    rentVnd: number;
-    depositVnd: number;
-    electricityVnd: number;
-    waterVnd: number;
-    internetVnd: number;
-    serviceVnd: number;
-    parkingVnd: number;
-  }) =>
+  createRoom: (data: RoomInput) =>
     request<ManagedRoom>("/api/v1/landlord/rooms", {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  updateRoom: (id: string, data: RoomInput) =>
+    request<ManagedRoom>(`/api/v1/landlord/rooms/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(data),
+    }),
+  setRoomOccupancy: (id: string, status: string) =>
+    request<ManagedRoom>(
+      `/api/v1/landlord/rooms/${encodeURIComponent(id)}/occupancy`,
+      {
+        method: "PUT",
+        body: JSON.stringify({ status }),
+      },
+    ),
   uploadRoomImage: (id: string, file: File) => {
     const form = new FormData();
     form.set("file", file);

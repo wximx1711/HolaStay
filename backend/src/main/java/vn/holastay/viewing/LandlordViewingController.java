@@ -33,4 +33,9 @@ public class LandlordViewingController {
   public OwnedViewing decline(Principal principal, @PathVariable UUID id) {
     return service.decide(principal.getName(), id, false);
   }
+
+  @PostMapping("/{id}/report-visit")
+  public OwnedViewing reportVisit(Principal principal, @PathVariable UUID id) {
+    return service.reportVisit(principal.getName(), id);
+  }
 }

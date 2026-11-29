@@ -15,6 +15,7 @@ const statusLabel: Record<string, string> = {
   VERIFIED: "Đã xác minh",
   PENDING: "Đang chờ",
   CONFIRMED: "Đã xác nhận",
+  VISITED: "Chủ trọ báo đã xem",
   DECLINED: "Đã từ chối",
 };
 export const label = (value: string) => statusLabel[value] || value;

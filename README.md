@@ -48,7 +48,9 @@ npm run dev
 
 Đăng ký tài khoản chủ trọ bằng giao diện hoặc dùng tài khoản seed. Nếu PostgreSQL chưa chạy, backend sẽ không khởi động. Seed là dữ liệu giả lập, không phải phòng thật.
 
-Người đã đăng nhập có thể đổi mật khẩu tại `/account`; thao tác này kết thúc các phiên cũ và yêu cầu đăng nhập lại. Admin quản lý trạng thái tài khoản Chủ trọ trong `/admin`. Khóa tài khoản thu hồi phiên và tạm ẩn phòng, ảnh và báo giá của Chủ trọ khỏi API công khai; mở lại tài khoản sẽ khôi phục khả năng hiển thị của các tin đã duyệt. Xác thực email, quên mật khẩu và Google Login chưa hoạt động; không dùng chức năng đăng ký hiện tại cho tài khoản thật trước khi hoàn thiện xác thực email.
+Người đã đăng nhập có thể đổi mật khẩu và tên hiển thị tại `/account`. Admin quản lý trạng thái tài khoản Chủ trọ trong `/admin`. Khóa tài khoản thu hồi phiên và tạm ẩn phòng, ảnh và báo giá của Chủ trọ khỏi API công khai. Đăng ký yêu cầu xác thực email bằng OTP; quên mật khẩu gửi mã reset qua SMTP. Dùng Mailpit tại `http://127.0.0.1:8025` với các biến `MAIL_*` trong `.env` để kiểm thử local. Google Login chưa hoạt động.
+
+AI Assistant dùng API Gemini ở backend. Khóa chỉ đặt trong `.env` bị Git bỏ qua: `AI_PROVIDER=gemini`, `AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta`, `AI_MODEL=gemini-4-hydrogen`, `AI_API_KEY=...`. Mặc định `AI_ENABLED=false`. Chỉ đổi thành `true` sau khi xác nhận project Gemini đang ở free tier trong Google AI Studio; model có free tier nhưng project paid tier có thể bị tính phí. Khởi động lại backend sau khi đổi. Widget hiển thị chính xác trạng thái chưa khả dụng khi tắt AI. Không đặt khóa trong biến `VITE_*`.
 
 ## Kiểm tra mã nguồn
 

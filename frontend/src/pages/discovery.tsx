@@ -1,9 +1,15 @@
 import { label, message, money } from "../utils/format";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, Building2, MapPin, SlidersHorizontal } from "lucide-react";
 import { api, mediaUrl, type PublicRoom } from "../services/api";
 import { Empty, ErrorBox } from "../components/common";
+
+const RoomMap = lazy(() =>
+  import("../components/RoomMap").then((module) => ({
+    default: module.RoomMap,
+  })),
+);
 
 export function RoomCard({ room }: { room: PublicRoom }) {
   return (
@@ -64,6 +70,8 @@ export function Discovery() {
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showMap, setShowMap] = useState(false);
+  const [compared, setCompared] = useState<PublicRoom[]>([]);
   const query = params.toString();
   useEffect(() => {
     let active = true;
@@ -94,6 +102,15 @@ export function Discovery() {
     if (key !== "page") next.delete("page");
     setLoading(true);
     setParams(next);
+  };
+  const toggleCompare = (room: PublicRoom) => {
+    setCompared((current) =>
+      current.some((item) => item.id === room.id)
+        ? current.filter((item) => item.id !== room.id)
+        : current.length < 3
+          ? [...current, room]
+          : current,
+    );
   };
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
@@ -167,6 +184,82 @@ export function Discovery() {
           </select>
         </label>
       </div>
+      <button
+        type="button"
+        onClick={() => setShowMap((value) => !value)}
+        className="mb-4 rounded-lg border border-orange-200 bg-white px-4 py-2 text-sm font-bold text-terracotta"
+        aria-expanded={showMap}
+      >
+        {showMap ? "Ẩn bản đồ" : "Xem trên bản đồ"}
+      </button>
+      {showMap && !error && (
+        <Suspense fallback={<p role="status">Đang tải bản đồ...</p>}>
+          <RoomMap rooms={rooms} />
+        </Suspense>
+      )}
+      {compared.length > 0 && (
+        <section
+          aria-label="So sánh phòng"
+          className="mb-6 overflow-x-auto rounded-2xl border border-orange-100 bg-white p-4"
+        >
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 className="text-lg font-bold">
+              So sánh phòng ({compared.length}/3)
+            </h2>
+            <button
+              type="button"
+              onClick={() => setCompared([])}
+              className="text-sm font-semibold text-terracotta underline"
+            >
+              Xóa lựa chọn
+            </button>
+          </div>
+          <table className="min-w-[480px] w-full text-left text-sm">
+            <thead>
+              <tr>
+                <th className="p-2">Phòng</th>
+                <th className="p-2">Giá/tháng</th>
+                <th className="p-2">Diện tích</th>
+                <th className="p-2">Tình trạng</th>
+                <th className="p-2">Xác minh</th>
+                <th className="p-2" />
+              </tr>
+            </thead>
+            <tbody>
+              {compared.map((room) => (
+                <tr key={room.id} className="border-t border-orange-100">
+                  <td className="p-2">
+                    <Link
+                      to={`/rooms/${room.id}`}
+                      className="font-semibold text-terracotta underline"
+                    >
+                      {room.title}
+                    </Link>
+                  </td>
+                  <td className="p-2">{money(room.rentVnd)}</td>
+                  <td className="p-2">{room.sizeM2} m²</td>
+                  <td className="p-2">{label(room.occupancyStatus)}</td>
+                  <td className="p-2">{label(room.verificationStatus)}</td>
+                  <td className="p-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleCompare(room)}
+                      aria-label={`Bỏ so sánh ${room.title}`}
+                      className="text-terracotta underline"
+                    >
+                      Bỏ
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-2 text-xs text-espresso-muted">
+            Giá niêm yết từ hệ thống; phí sử dụng thực tế xem trong chi tiết
+            từng phòng.
+          </p>
+        </section>
+      )}
       {error && (
         <ErrorBox text={error} onRetry={() => window.location.reload()} />
       )}{" "}
@@ -176,7 +269,23 @@ export function Discovery() {
           <>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {rooms.map((room) => (
-                <RoomCard key={room.id} room={room} />
+                <div key={room.id} className="min-w-0">
+                  <RoomCard room={room} />
+                  <button
+                    type="button"
+                    onClick={() => toggleCompare(room)}
+                    disabled={
+                      compared.length >= 3 &&
+                      !compared.some((item) => item.id === room.id)
+                    }
+                    className="mt-2 w-full rounded-lg border border-orange-200 bg-white px-3 py-2 text-sm font-semibold text-terracotta disabled:opacity-50"
+                    aria-pressed={compared.some((item) => item.id === room.id)}
+                  >
+                    {compared.some((item) => item.id === room.id)
+                      ? "Đã chọn so sánh"
+                      : "So sánh phòng"}
+                  </button>
+                </div>
               ))}
             </div>
             <div className="mt-8 flex justify-center gap-3">

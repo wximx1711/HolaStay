@@ -17,7 +17,12 @@ import vn.holastay.viewing.ViewingRequestRepository;
 @Service
 public class ReviewService {
   public record PublicReview(
-      UUID id, String authorName, short rating, String body, Instant createdAt) {}
+      UUID id,
+      String authorName,
+      short rating,
+      String body,
+      Instant createdAt,
+      String visitEvidence) {}
 
   public record PublicReviews(int count, double averageRating, List<PublicReview> reviews) {}
 
@@ -58,7 +63,17 @@ public class ReviewService {
             .map(
                 review ->
                     new PublicReview(
-                        review.id, review.authorName, review.rating, review.body, review.createdAt))
+                        review.id,
+                        review.authorName,
+                        review.rating,
+                        review.body,
+                        review.createdAt,
+                        viewings
+                                .findById(review.viewingRequestId)
+                                .filter(viewing -> "VISITED".equals(viewing.status))
+                                .isPresent()
+                            ? "LANDLORD_REPORTED"
+                            : "UNCONFIRMED"))
             .toList();
     double average = items.stream().mapToInt(PublicReview::rating).average().orElse(0);
     return new PublicReviews(items.size(), average, items);
@@ -79,9 +94,10 @@ public class ReviewService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     if (!viewing.roomId.equals(roomId)
         || !viewing.guestEmail.equalsIgnoreCase(email.trim())
-        || !"CONFIRMED".equals(viewing.status)
-        || viewing.desiredAt.isAfter(Instant.now())) {
-      throw new ResponseStatusException(HttpStatus.FORBIDDEN, "A completed viewing is required");
+        || !"VISITED".equals(viewing.status)
+        || viewing.visitReportedAt == null) {
+      throw new ResponseStatusException(
+          HttpStatus.FORBIDDEN, "A landlord-reported visit is required");
     }
     if (reviews.existsByViewingRequestId(viewingRequestId)) {
       throw new ResponseStatusException(HttpStatus.CONFLICT, "Viewing already reviewed");

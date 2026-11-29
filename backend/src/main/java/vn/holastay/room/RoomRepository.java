@@ -1,5 +1,6 @@
 package vn.holastay.room;
 
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -32,6 +33,8 @@ public interface RoomRepository extends JpaRepository<Room, UUID> {
       Pageable pageable);
 
   Page<Room> findByPropertyId(UUID propertyId, Pageable pageable);
+
+  List<Room> findAllByPropertyId(UUID propertyId);
 
   @Query("select r from Room r join Property p on r.propertyId = p.id where p.ownerId = :ownerId")
   Page<Room> findOwned(UUID ownerId, Pageable pageable);

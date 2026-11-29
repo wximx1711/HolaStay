@@ -97,6 +97,23 @@ public class ViewingService {
     return dto(request);
   }
 
+  @Transactional
+  public OwnedViewing reportVisit(String email, UUID id) {
+    ViewingRequest request =
+        requests.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    Room room = rooms.findById(request.roomId).orElseThrow();
+    Property property = properties.findById(room.propertyId).orElseThrow();
+    UUID ownerId = accounts.findByEmailIgnoreCase(email).orElseThrow().id;
+    if (!property.ownerId.equals(ownerId)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    if (!"CONFIRMED".equals(request.status) || !request.desiredAt.isBefore(Instant.now())) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "A past confirmed appointment is required");
+    }
+    request.status = "VISITED";
+    request.visitReportedAt = Instant.now();
+    return dto(request);
+  }
+
   private OwnedViewing dto(ViewingRequest request) {
     Room room = rooms.findById(request.roomId).orElseThrow();
     return new OwnedViewing(

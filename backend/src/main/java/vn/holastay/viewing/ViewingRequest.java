@@ -33,6 +33,9 @@ public class ViewingRequest {
   @Column(name = "handled_at")
   public Instant handledAt;
 
+  @Column(name = "visit_reported_at")
+  public Instant visitReportedAt;
+
   protected ViewingRequest() {}
 
   public ViewingRequest(UUID roomId, String guestName, String guestEmail, Instant desiredAt) {

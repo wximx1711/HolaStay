@@ -180,6 +180,51 @@ public class RoomService {
   }
 
   @Transactional
+  public ManagedRoom update(String email, UUID id, CreateRoom request) {
+    Room room = ownedRoom(email, id);
+    Property target =
+        properties
+            .findById(request.propertyId())
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    if (!target.ownerId.equals(ownerId(email)))
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    if ("PENDING".equals(room.verificationStatus)) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "Complete verification review before editing");
+    }
+    room.propertyId = target.id;
+    room.title = request.title().trim();
+    room.description = request.description().trim();
+    room.roomType = request.roomType().trim();
+    room.sizeM2 = request.sizeM2();
+    room.maxOccupancy = request.maxOccupancy();
+    room.rentVnd = request.rentVnd();
+    room.depositVnd = request.depositVnd();
+    room.electricityVnd = request.electricityVnd();
+    room.waterVnd = request.waterVnd();
+    room.internetVnd = request.internetVnd();
+    room.serviceVnd = request.serviceVnd();
+    room.parkingVnd = request.parkingVnd();
+    room.listingStatus = "DRAFT";
+    room.visible = false;
+    room.verificationStatus = "UNVERIFIED";
+    room.moderationReason = null;
+    room.updatedAt = java.time.Instant.now();
+    return managedDto(room);
+  }
+
+  @Transactional
+  public ManagedRoom setOccupancy(String email, UUID id, String status) {
+    Room room = ownedRoom(email, id);
+    if (!java.util.Set.of("AVAILABLE", "RESERVED", "OCCUPIED", "UNAVAILABLE").contains(status)) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid occupancy status");
+    }
+    room.occupancyStatus = status;
+    room.updatedAt = java.time.Instant.now();
+    return managedDto(room);
+  }
+
+  @Transactional
   public ManagedRoom submit(String email, UUID id) {
     Room room = ownedRoom(email, id);
     if (!"DRAFT".equals(room.listingStatus) && !"REJECTED".equals(room.listingStatus)) {
@@ -266,6 +311,8 @@ public class RoomService {
         room.parkingVnd,
         property.area,
         property.address,
+        property.latitude,
+        property.longitude,
         room.occupancyStatus,
         room.verificationStatus,
         media.imageIds(room.id));
@@ -279,6 +326,7 @@ public class RoomService {
         room.description,
         room.roomType,
         room.sizeM2,
+        room.maxOccupancy,
         room.rentVnd,
         room.depositVnd,
         room.electricityVnd,

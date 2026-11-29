@@ -360,6 +360,11 @@ export function RoomDetail() {
             <p className="font-semibold">
               {review.authorName} · {review.rating}/5
             </p>
+            <p className="mt-1 text-xs text-espresso-muted">
+              {review.visitEvidence === "LANDLORD_REPORTED"
+                ? "Buổi xem do chủ trọ báo đã diễn ra · Đánh giá đã kiểm duyệt · Chưa xác minh đã thuê"
+                : "Đánh giá đã kiểm duyệt · Chưa xác minh buổi xem hoặc việc thuê"}
+            </p>
             <p className="mt-1 whitespace-pre-line text-sm leading-6 text-espresso-muted">
               {review.body}
             </p>
@@ -372,8 +377,9 @@ export function RoomDetail() {
           <div className="sm:col-span-2">
             <h3 className="font-bold">Gửi đánh giá sau buổi xem phòng</h3>
             <p className="mt-1 text-xs text-espresso-muted">
-              Cần mã yêu cầu xem phòng đã được Chủ trọ xác nhận và thời gian xem
-              đã qua. Đánh giá được Admin kiểm duyệt trước khi công khai.
+              Cần mã lịch xem mà Chủ trọ đã báo khách đến xem. Đánh giá được
+              Admin kiểm duyệt trước khi công khai; không có nghĩa người viết đã
+              thuê phòng.
             </p>
           </div>
           <label className="text-sm font-semibold">

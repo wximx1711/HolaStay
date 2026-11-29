@@ -3,6 +3,7 @@ import { BrowserRouter, Link, NavLink, Route, Routes } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import { api, ApiError, type Account } from "./services/api";
 import { AccessGate, Brand, NotFound } from "./components/common";
+import { AssistantWidget } from "./components/AssistantWidget";
 import { Landing } from "./pages/landing";
 import { Discovery } from "./pages/discovery";
 import { RoomDetail } from "./pages/roomDetail";
@@ -11,6 +12,11 @@ import { LandlordDashboard } from "./pages/landlord";
 import { AdminDashboard } from "./pages/admin";
 import { MovingPage } from "./pages/moving";
 import { AccountPage } from "./pages/account";
+import {
+  VerifyEmailPage,
+  ForgotPasswordPage,
+  ResetPasswordPage,
+} from "./pages/authRecovery";
 
 function Layout({
   account,
@@ -89,6 +95,9 @@ function Layout({
           />
           <Route path="/login" element={<AuthPage mode="login" />} />
           <Route path="/register" element={<AuthPage mode="register" />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route
             path="/landlord"
             element={
@@ -112,6 +121,7 @@ function Layout({
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
+      <AssistantWidget />
       <footer className="mt-16 border-t border-orange-100 bg-espresso-dark px-4 py-8 text-center text-sm text-orange-100">
         <Brand inverted />
         <p className="mt-3">Tìm trọ rõ ràng, sống ở Hòa Lạc dễ dàng.</p>

@@ -89,3 +89,24 @@
 - Added server-side account status management for Admin, guarded session revocation when account status or password changes, and a current-password-checked change-password API/UI. Admin cannot suspend Admin accounts through this endpoint. Suspended Landlords' rooms are excluded from public search, detail, quote, reviews, viewing requests and image reads. React has an account page and Admin account list.
 - PostgreSQL integration test covers suspension hiding an approved room, quote and image, then reactivation. Backend `spotless:apply verify -q` passed 17/17 tests on `holastay_test`; frontend format check/typecheck/lint/build passed after the final auth-page change. Live disposable-account HTTP test: owned API 200 before suspension, 401 with the old session after suspension, 401 with the old session after password change, 200 after login with the new password. Disposable account was deleted. `/account` SPA route returned 200. Full browser account journey remains untested.
 - Business matrix: public room search/details, backend quote, appointments, moderated reviews and moving orders exist and have partial HTTP/PostgreSQL coverage. Admin moderation and verification exist; account suspension is now covered. Map, room comparison, landlord editing/availability controls, reports, account search/filter, email OTP/reset, Google OAuth, unified notifications and AI Assistant remain missing. Review eligibility currently proves a confirmed appointment time passed; it does not prove an actual visit or tenancy. No production readiness claim.
+
+## Active execution checklist — local completion
+
+- [ ] Authentication: email verification, OTP resend/expiry/limits, reset password, Google OIDC configuration and tests, profile management, rate limits and enumeration resistance.
+- [ ] Correct review evidence: distinguish confirmed appointment, actual visit and tenancy; align API/UI/tests.
+- [ ] Guest: map, comparison, advanced filters, report listing and owner contact.
+- [ ] Landlord: edit property/room, occupancy and fees, moderation resubmission, owner statistics.
+- [ ] Admin: account search/filter, report handling, real statistics, audit and essential configuration.
+- [ ] Shared validation, API errors, notifications and confirmation UI.
+- [ ] HolaStay AI: backend-only provider, public-data grounding, disabled state, chat UI, cost and abuse limits.
+- [ ] Browser E2E for core journeys and viewport/accessibility checks; persistence and security regression.
+- [ ] Update local runbook, integration setup and demo script. Keep deployment blocked until user acceptance.
+
+### Continuation — authentication, listing workflows and assistant
+
+- Implemented pending landlord registration, email OTP verification/resend/expiry/attempt limits, password reset and local Mailpit SMTP testing. A live disposable-account HTTP journey passed register → inbox → verify → login/logout → reset → new login; account was removed afterward. Added basic in-process IP rate limits. Google OIDC remains missing.
+- Review creation now requires a Landlord-reported completed visit, rather than merely a past appointment. Public labels distinguish this self-report from independently verified tenancy; no rental-history claim is made. Flyway V7/V8 added without editing earlier migrations.
+- Added real-data map and room comparison, optional property coordinates, profile display-name editing, property/room edits, occupancy controls and resubmission rules. A property edit retracts affected listings; a room edit retracts that listing and its verification. Edge mobile map/compare smoke passed at 390 px with 12 markers and no horizontal overflow.
+- Added floating Assistant widget and backend-only AI adapter. Provider receives only allowlisted topic words and budget, never private listing/account data or raw user text. Reply facts and room cards come from the public RoomService. Added 10-second timeout and daily/per-IP limits. Native Gemini adapter tested with a local provider stub; real key authenticated against model-list endpoint and `gemini-4-hydrogen` was listed. **No paid or live generation request was made.** Key is only in ignored `.env`; `AI_ENABLED=false` until project billing tier is verified. Google's pricing page lists Hydrogen free-tier input/output, but model-list access alone does not prove this project's billing tier.
+- Backend `spotless:apply verify -q` passed 23/23 tests, including PostgreSQL integration on `holastay_test` and Gemini provider stub. Frontend format check, typecheck, lint and build passed. Live local backend after the latest AI adapter change and full browser E2E have not yet been rerun.
+- Still open: Google OIDC, listing reports and Admin filters/stats/audit, full shared toast/field validation, broader responsive/browser journeys, provider billing-tier verification, and local acceptance. Deployment guard remains active.

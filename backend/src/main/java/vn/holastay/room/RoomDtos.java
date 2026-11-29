@@ -48,6 +48,8 @@ public final class RoomDtos {
       long parkingVnd,
       String area,
       String address,
+      BigDecimal latitude,
+      BigDecimal longitude,
       String occupancyStatus,
       String verificationStatus,
       List<UUID> imageIds) {}
@@ -59,6 +61,7 @@ public final class RoomDtos {
       String description,
       String roomType,
       BigDecimal sizeM2,
+      short maxOccupancy,
       long rentVnd,
       long depositVnd,
       Long electricityVnd,

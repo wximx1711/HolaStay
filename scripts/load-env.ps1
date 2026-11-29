@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 $envFile = Join-Path (Resolve-Path (Join-Path $PSScriptRoot '..')).Path '.env'
 if (-not (Test-Path -LiteralPath $envFile)) { throw 'Missing .env. Copy .env.example and fill in local database settings.' }
-$allowed = @('PORT','DATABASE_URL','DATABASE_USERNAME','DATABASE_PASSWORD','COOKIE_SECURE','ADMIN_BOOTSTRAP_EMAIL','ADMIN_BOOTSTRAP_PASSWORD','DEV_SEED_PASSWORD','DEV_SEED_ENABLED','SPRING_PROFILES_ACTIVE')
+$allowed = @('PORT','DATABASE_URL','DATABASE_USERNAME','DATABASE_PASSWORD','COOKIE_SECURE','ADMIN_BOOTSTRAP_EMAIL','ADMIN_BOOTSTRAP_PASSWORD','DEV_SEED_PASSWORD','DEV_SEED_ENABLED','SPRING_PROFILES_ACTIVE','MAIL_ENABLED','MAIL_HOST','MAIL_PORT','MAIL_USERNAME','MAIL_PASSWORD','MAIL_FROM','MAIL_SMTP_AUTH','MAIL_STARTTLS','AUTH_OTP_HMAC_KEY','AI_ENABLED','AI_PROVIDER','AI_BASE_URL','AI_API_KEY','AI_MODEL')
 foreach ($line in Get-Content -LiteralPath $envFile -Encoding utf8) {
   $trimmed = $line.Trim()
   if ($trimmed.Length -eq 0 -or $trimmed.StartsWith('#')) { continue }
