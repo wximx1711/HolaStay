@@ -14,9 +14,10 @@ public interface RoomRepository extends JpaRepository<Room, UUID> {
       """
       select r from Room r join Property p on r.propertyId = p.id
       where r.listingStatus = 'APPROVED' and r.visible = true
-        and (:keyword is null or lower(r.title) like lower(concat('%', :keyword, '%'))
-             or lower(p.name) like lower(concat('%', :keyword, '%')))
-        and (:area is null or lower(p.area) = lower(:area))
+        and (cast(:keyword as string) is null
+             or lower(r.title) like lower(concat('%', cast(:keyword as string), '%'))
+             or lower(p.name) like lower(concat('%', cast(:keyword as string), '%')))
+        and (cast(:area as string) is null or lower(p.area) = lower(cast(:area as string)))
         and (:minRent is null or r.rentVnd >= :minRent)
         and (:maxRent is null or r.rentVnd <= :maxRent)
         and (:availableOnly = false or r.occupancyStatus = 'AVAILABLE')

@@ -1,0 +1,116 @@
+package vn.holastay.room;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import vn.holastay.property.Property;
+import vn.holastay.property.PropertyRepository;
+import vn.holastay.room.RoomDtos.CreateRoom;
+import vn.holastay.user.UserAccount;
+import vn.holastay.user.UserAccountRepository;
+import vn.holastay.verification.VerificationService;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@EnabledIfEnvironmentVariable(named = "TEST_DATABASE_URL", matches = ".+")
+class RoomPostgresIntegrationTest {
+  @DynamicPropertySource
+  static void database(DynamicPropertyRegistry registry) {
+    registry.add("spring.datasource.url", () -> System.getenv("TEST_DATABASE_URL"));
+    registry.add("spring.datasource.username", () -> System.getenv("DATABASE_USERNAME"));
+    registry.add("spring.datasource.password", () -> System.getenv("DATABASE_PASSWORD"));
+    registry.add("ADMIN_BOOTSTRAP_EMAIL", () -> "");
+    registry.add("ADMIN_BOOTSTRAP_PASSWORD", () -> "");
+    registry.add("holastay.dev-seed.enabled", () -> false);
+  }
+
+  @Autowired private UserAccountRepository accounts;
+  @Autowired private PropertyRepository properties;
+  @Autowired private RoomService service;
+  @Autowired private VerificationService verification;
+
+  @Test
+  @Transactional
+  void flywayPersistencePublicVisibilityCostAndOwnership() {
+    UserAccount owner =
+        accounts.save(
+            new UserAccount(
+                "integration-owner@holastay.example.invalid",
+                "unused",
+                "Owner",
+                UserAccount.Role.LANDLORD));
+    accounts.save(
+        new UserAccount(
+            "integration-other@holastay.example.invalid",
+            "unused",
+            "Other",
+            UserAccount.Role.LANDLORD));
+    UserAccount admin =
+        accounts.save(
+            new UserAccount(
+                "integration-admin@holastay.example.invalid",
+                "unused",
+                "Admin",
+                UserAccount.Role.ADMIN));
+    Property property =
+        properties.save(new Property(owner.id, "Test property", "Test address", "Hòa Lạc"));
+    var draft =
+        service.create(
+            owner.email,
+            new CreateRoom(
+                property.id,
+                "Test room",
+                "A complete description for integration testing",
+                "Studio",
+                BigDecimal.valueOf(25),
+                (short) 2,
+                2_000_000,
+                2_000_000,
+                3_500L,
+                80_000L,
+                100_000L,
+                50_000L,
+                75_000L));
+    assertThrows(ResponseStatusException.class, () -> service.publicRoom(draft.id()));
+    assertThrows(
+        ResponseStatusException.class,
+        () -> service.submit("integration-other@holastay.example.invalid", draft.id()));
+    service.submit(owner.email, draft.id());
+    assertThrows(ResponseStatusException.class, () -> service.publicRoom(draft.id()));
+    service.approve(draft.id());
+    assertThat(service.publicRoom(draft.id()).rentVnd()).isEqualTo(2_000_000);
+    assertThat(
+            service
+                .publicRooms(0, 10, "Test room", null, null, null, false, "newest")
+                .getTotalElements())
+        .isEqualTo(1);
+    assertThat(service.costQuote(draft.id(), 100, 4).monthlyVnd()).isEqualTo(2_895_000);
+    assertThat(service.costQuote(draft.id(), 100, 4).moveInVnd()).isEqualTo(4_895_000);
+    assertThrows(
+        ResponseStatusException.class,
+        () -> verification.request("integration-other@holastay.example.invalid", draft.id()));
+    verification.request(owner.email, draft.id());
+    assertThat(service.publicRoom(draft.id()).verificationStatus()).isEqualTo("PENDING");
+    UUID requestId = verification.pending().getFirst().id();
+    assertThrows(
+        ResponseStatusException.class,
+        () -> verification.decide(admin.email, requestId, true, null, "Detailed inspection notes"));
+    verification.decide(
+        admin.email,
+        requestId,
+        true,
+        Instant.now(),
+        "Visited the demonstration room and checked its condition in person.");
+    assertThat(service.publicRoom(draft.id()).verificationStatus()).isEqualTo("VERIFIED");
+  }
+}

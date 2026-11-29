@@ -4,19 +4,27 @@ Website tìm phòng trọ tại Hòa Lạc. Mã nguồn gồm React/Vite ở `fr
 
 ## Trạng thái
 
-Giao diện hiện dùng API cho tìm phòng, xem chi tiết, đăng nhập, đăng ký chủ trọ, tạo khu trọ/phòng, gửi và duyệt tin. Chỉ tin đã duyệt và công khai mới hiển thị cho khách. Bản local **chưa được nghiệm thu**: chưa có PostgreSQL trong môi trường phát triển hiện tại; ảnh, phụ phí, xác minh thực địa, đánh giá, đặt lịch và chuyển trọ chưa hoàn thiện. Build triển khai kết hợp bị chặn trong `scripts/DEPLOYMENT_BLOCKED` cho tới khi các luồng này được kiểm thử. Không triển khai bản này cho người dùng thật.
+Giao diện dùng API cho tìm phòng, xem chi tiết, đăng nhập, đăng ký chủ trọ, tạo khu trọ/phòng, gửi và duyệt tin, yêu cầu xác minh thực địa. Chỉ tin đã duyệt và công khai hiển thị cho khách. PostgreSQL 17, Flyway và seed development đã được kiểm chứng trên máy local; ước tính chi phí do backend tính. Bản local **chưa được nghiệm thu**: ảnh, đánh giá, đặt lịch và chuyển trọ chưa hoàn thiện. Build triển khai kết hợp vẫn bị chặn trong `scripts/DEPLOYMENT_BLOCKED`.
 
 ## Chạy local trên Windows
 
-Cần Node.js 22+, Java 21+ và PostgreSQL. Có thể tải PostgreSQL từ [trang Windows chính thức](https://www.postgresql.org/download/windows/); Docker không bắt buộc. Tạo database development riêng tên `holastay` và một tài khoản PostgreSQL có quyền trên database đó. Không dùng database production.
+Cần Node.js 22+, Java 21+ và PostgreSQL 17 tại `C:\Program Files\PostgreSQL\17`. Docker không bắt buộc. Database development là `holastay_dev`, database test là `holastay_test`; tài khoản ứng dụng `holastay_app` không có quyền superuser. Trên máy đã setup, `.env` local chứa mật khẩu ứng dụng, Admin bootstrap và seed; file này bị Git bỏ qua. Không chia sẻ file đó.
 
 Trong PowerShell tại thư mục gốc:
 
 ```powershell
-Copy-Item .env.example .env
+.\scripts\setup-local-db.ps1
 ```
 
-Điền `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` trong `.env`. Lần khởi động đầu, đặt `ADMIN_BOOTSTRAP_EMAIL` và mật khẩu Admin tự chọn dài ít nhất 16 ký tự. Không commit `.env`. Mở terminal backend:
+Script setup hỏi mật khẩu quản trị qua terminal ẩn và chỉ chạy lần đầu trên PostgreSQL mới; nó tạo mật khẩu ứng dụng ngẫu nhiên trong `.env`. Để bật seed, đặt `DEV_SEED_ENABLED=true`, `DEV_SEED_PASSWORD` ít nhất 12 ký tự, `SPRING_PROFILES_ACTIVE=dev` trong `.env`. Đặt `ADMIN_BOOTSTRAP_EMAIL` và mật khẩu Admin ít nhất 16 ký tự cho lần chạy đầu. Seed chỉ tạo 4 Chủ trọ minh họa, 4 khu trọ và 24 phòng, có thể chạy lại mà không nhân đôi dữ liệu. Tài khoản Chủ trọ là `landlord1@holastay.example.invalid` đến `landlord4@holastay.example.invalid`, cùng mật khẩu local trong `DEV_SEED_PASSWORD`. Admin dùng email/mật khẩu local trong `.env`. Không commit `.env`.
+
+Sau khi cấu hình, chạy cả hai server bằng một lệnh:
+
+```powershell
+.\scripts\start-local.ps1
+```
+
+Truy cập `http://localhost:5173` (API `http://localhost:8080`). Dừng bằng `.\scripts\stop-local.ps1`. Log local nằm trong `scratch/`. Nếu cần chạy riêng backend:
 
 ```powershell
 .\scripts\load-env.ps1
@@ -24,7 +32,7 @@ cd backend
 .\mvnw.cmd spring-boot:run
 ```
 
-Flyway tự chạy migration khi backend khởi động. Khi Admin đã được tạo, xóa hai giá trị bootstrap trong `.env` trước lần chạy tiếp theo. Mở terminal thứ hai tại thư mục gốc:
+Flyway tự chạy migration khi backend khởi động. Mở terminal thứ hai tại thư mục gốc:
 
 ```powershell
 cd frontend
@@ -32,7 +40,7 @@ npm ci
 npm run dev
 ```
 
-Truy cập `http://localhost:5173`. API chạy tại `http://localhost:8080`. Đăng ký tài khoản chủ trọ bằng giao diện; đăng nhập Admin bằng thông tin đã tự đặt. Dừng mỗi server bằng `Ctrl+C` tại terminal của nó. Nếu PostgreSQL chưa chạy, backend sẽ không khởi động và frontend sẽ báo lỗi khi tải dữ liệu.
+Đăng ký tài khoản chủ trọ bằng giao diện hoặc dùng tài khoản seed. Nếu PostgreSQL chưa chạy, backend sẽ không khởi động. Seed là dữ liệu giả lập, không phải phòng thật.
 
 ## Kiểm tra mã nguồn
 
@@ -45,6 +53,16 @@ npm run build
 ```
 
 ```powershell
+cd backend
+.\mvnw.cmd verify
+```
+
+Kiểm thử PostgreSQL trên database test riêng: chạy `.\scripts\create-test-db.ps1` một lần, sau đó trong cùng PowerShell:
+
+```powershell
+.\scripts\load-env.ps1
+$env:TEST_DATABASE_URL='jdbc:postgresql://localhost:5432/holastay_test'
+$env:SPRING_PROFILES_ACTIVE='test'
 cd backend
 .\mvnw.cmd verify
 ```

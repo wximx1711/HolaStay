@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import vn.holastay.property.Property;
 import vn.holastay.property.PropertyRepository;
+import vn.holastay.room.RoomDtos.CostQuote;
 import vn.holastay.room.RoomDtos.CreateRoom;
 import vn.holastay.room.RoomDtos.ManagedRoom;
 import vn.holastay.room.RoomDtos.PublicRoom;
@@ -89,6 +90,31 @@ public class RoomService {
       throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
     return publicDto(room);
+  }
+
+  @Transactional(readOnly = true)
+  public CostQuote costQuote(UUID id, int electricityKwh, int waterM3) {
+    if (electricityKwh < 0 || electricityKwh > 10_000 || waterM3 < 0 || waterM3 > 1_000) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid consumption estimate");
+    }
+    Room room =
+        rooms.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    if (!room.visible || !"APPROVED".equals(room.listingStatus)) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+    try {
+      long electricity = Math.multiplyExact(room.electricityVnd, electricityKwh);
+      long water = Math.multiplyExact(room.waterVnd, waterM3);
+      long fixed = Math.addExact(room.internetVnd, room.serviceVnd);
+      fixed = Math.addExact(fixed, room.parkingVnd);
+      long monthly = Math.addExact(Math.addExact(room.rentVnd, electricity), water);
+      monthly = Math.addExact(monthly, fixed);
+      return new CostQuote(
+          monthly, Math.addExact(monthly, room.depositVnd), electricity, water, fixed);
+    } catch (ArithmeticException exception) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Cost estimate exceeds supported range");
+    }
   }
 
   @Transactional(readOnly = true)

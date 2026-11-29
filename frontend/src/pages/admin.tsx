@@ -1,19 +1,31 @@
 import { label, message, money } from "../utils/format";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { api, type ManagedRoom } from "../services/api";
+import {
+  api,
+  type ManagedRoom,
+  type PendingVerification,
+} from "../services/api";
 import { Empty, ErrorBox } from "../components/common";
 
 export function AdminDashboard() {
   const [rooms, setRooms] = useState<ManagedRoom[]>([]);
+  const [verifications, setVerifications] = useState<PendingVerification[]>([]);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
+  const [verificationNotes, setVerificationNotes] = useState("");
+  const [inspectionAt, setInspectionAt] = useState("");
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
   const refresh = useCallback(async () => {
     try {
-      const result = await api.pendingRooms();
+      const [result, pending] = await Promise.all([
+        api.pendingRooms(),
+        api.pendingVerifications(),
+      ]);
       setRooms(result.content);
+      setVerifications(pending);
       setError("");
     } catch (err) {
       setError(message(err));
@@ -21,10 +33,12 @@ export function AdminDashboard() {
   }, []);
   useEffect(() => {
     let active = true;
-    api
-      .pendingRooms()
-      .then((result) => {
-        if (active) setRooms(result.content);
+    Promise.all([api.pendingRooms(), api.pendingVerifications()])
+      .then(([result, pending]) => {
+        if (active) {
+          setRooms(result.content);
+          setVerifications(pending);
+        }
       })
       .catch((err) => {
         if (active) setError(message(err));
@@ -62,6 +76,31 @@ export function AdminDashboard() {
       setRejectingId(null);
       setRejectionReason("");
       setNotice("Đã từ chối tin đăng và gửi lý do cho chủ trọ.");
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const decideVerification = async (
+    verification: PendingVerification,
+    approved: boolean,
+  ) => {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await api.decideVerification(
+        verification.id,
+        approved,
+        approved ? new Date(inspectionAt).toISOString() : null,
+        verificationNotes.trim(),
+      );
+      await refresh();
+      setReviewingId(null);
+      setVerificationNotes("");
+      setInspectionAt("");
+      setNotice(approved ? "Đã xác minh phòng." : "Đã từ chối xác minh.");
     } catch (err) {
       setError(message(err));
     } finally {
@@ -150,6 +189,102 @@ export function AdminDashboard() {
           ))
         )}
       </div>
+      <section className="mt-12">
+        <h2 className="text-2xl font-bold">Yêu cầu xác minh thực địa</h2>
+        <p className="mt-2 text-sm text-espresso-muted">
+          Chỉ xác nhận sau khi đã kiểm tra phòng thực tế. Ghi chú kiểm tra chỉ
+          lưu cho Admin, không hiển thị công khai.
+        </p>
+        {verifications.length === 0 ? (
+          <div className="mt-4">
+            <Empty text="Không có yêu cầu xác minh đang chờ." />
+          </div>
+        ) : (
+          <div className="mt-4 space-y-4">
+            {verifications.map((item) => (
+              <div
+                key={item.id}
+                className="rounded-2xl border border-orange-100 bg-white p-5"
+              >
+                <h3 className="font-bold">{item.roomTitle}</h3>
+                <p className="mt-1 text-sm text-espresso-muted">
+                  Yêu cầu lúc{" "}
+                  {new Date(item.requestedAt).toLocaleString("vi-VN")}
+                </p>
+                {reviewingId !== item.id ? (
+                  <button
+                    onClick={() => setReviewingId(item.id)}
+                    className="mt-3 rounded-lg bg-olive px-4 py-2 text-sm font-bold text-white"
+                  >
+                    Xử lý yêu cầu
+                  </button>
+                ) : (
+                  <form
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void decideVerification(item, true);
+                    }}
+                    className="mt-4 space-y-3"
+                  >
+                    <label className="block text-sm font-semibold">
+                      Thời điểm kiểm tra thực địa
+                      <input
+                        type="datetime-local"
+                        required
+                        value={inspectionAt}
+                        onChange={(event) =>
+                          setInspectionAt(event.target.value)
+                        }
+                        className="mt-1 block w-full rounded-lg border p-2"
+                      />
+                    </label>
+                    <label className="block text-sm font-semibold">
+                      Ghi chú nội bộ
+                      <textarea
+                        required
+                        minLength={20}
+                        maxLength={2000}
+                        value={verificationNotes}
+                        onChange={(event) =>
+                          setVerificationNotes(event.target.value)
+                        }
+                        className="mt-1 block min-h-24 w-full rounded-lg border p-2"
+                      />
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        disabled={
+                          busy ||
+                          !inspectionAt ||
+                          verificationNotes.trim().length < 20
+                        }
+                        className="rounded-lg bg-olive px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+                      >
+                        Xác nhận đã kiểm tra
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy || !verificationNotes.trim()}
+                        onClick={() => void decideVerification(item, false)}
+                        className="rounded-lg border border-red-300 px-4 py-2 text-sm font-bold text-red-700 disabled:opacity-50"
+                      >
+                        Từ chối
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setReviewingId(null)}
+                        className="rounded-lg px-4 py-2 text-sm"
+                      >
+                        Hủy
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

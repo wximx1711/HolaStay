@@ -1,0 +1,6 @@
+holastay:
+  dev-seed:
+    enabled: ${DEV_SEED_ENABLED:false}
+logging:
+  level:
+    root: INFO

@@ -28,6 +28,9 @@ public final class RoomDtos {
 
   public record RejectRoom(@NotBlank @Size(max = 500) String reason) {}
 
+  public record CostQuote(
+      long monthlyVnd, long moveInVnd, long electricityVnd, long waterVnd, long fixedFeesVnd) {}
+
   public record PublicRoom(
       UUID id,
       String title,

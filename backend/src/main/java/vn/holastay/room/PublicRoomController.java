@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import vn.holastay.room.RoomDtos.CostQuote;
 import vn.holastay.room.RoomDtos.PublicRoom;
 
 @RestController
@@ -34,5 +35,13 @@ public class PublicRoomController {
   @GetMapping("/{id}")
   public PublicRoom detail(@PathVariable UUID id) {
     return service.publicRoom(id);
+  }
+
+  @GetMapping("/{id}/cost-quote")
+  public CostQuote costQuote(
+      @PathVariable UUID id,
+      @RequestParam(defaultValue = "100") int electricityKwh,
+      @RequestParam(defaultValue = "4") int waterM3) {
+    return service.costQuote(id, electricityKwh, waterM3);
   }
 }

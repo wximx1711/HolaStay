@@ -2,7 +2,7 @@ import { label, message, money } from "../utils/format";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Building2, MapPin } from "lucide-react";
-import { api, type PublicRoom } from "../services/api";
+import { api, type CostQuote, type PublicRoom } from "../services/api";
 import { ErrorBox } from "../components/common";
 
 export function RoomDetail() {
@@ -11,6 +11,8 @@ export function RoomDetail() {
   const [error, setError] = useState("");
   const [estimatedKwh, setEstimatedKwh] = useState(100);
   const [estimatedWaterM3, setEstimatedWaterM3] = useState(4);
+  const [quote, setQuote] = useState<CostQuote | null>(null);
+  const [quoteError, setQuoteError] = useState("");
   useEffect(() => {
     if (id)
       api
@@ -18,6 +20,27 @@ export function RoomDetail() {
         .then(setRoom)
         .catch((err) => setError(message(err)));
   }, [id]);
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    api
+      .costQuote(id, estimatedKwh, estimatedWaterM3)
+      .then((result) => {
+        if (active) {
+          setQuote(result);
+          setQuoteError("");
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setQuote(null);
+          setQuoteError(message(err));
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, estimatedKwh, estimatedWaterM3]);
   if (error)
     return (
       <div className="mx-auto max-w-4xl px-4 py-12">
@@ -85,7 +108,7 @@ export function RoomDetail() {
             </div>
             <div className="flex justify-between">
               <span>Cần chuẩn bị ban đầu</span>
-              <strong>{money(room.rentVnd + room.depositVnd)}</strong>
+              <strong>{quote ? money(quote.moveInVnd) : "Đang tính..."}</strong>
             </div>
             <div className="flex justify-between">
               <span>Xác minh</span>
@@ -145,15 +168,13 @@ export function RoomDetail() {
               </label>
             </div>
             <p className="mt-3 text-xl font-black text-terracotta">
-              {money(
-                room.rentVnd +
-                  room.electricityVnd * estimatedKwh +
-                  room.waterVnd * estimatedWaterM3 +
-                  room.internetVnd +
-                  room.serviceVnd +
-                  room.parkingVnd,
-              )}
+              {quote ? money(quote.monthlyVnd) : "Đang tính..."}
             </p>
+            {quoteError && (
+              <p role="alert" className="mt-2 text-sm text-red-700">
+                {quoteError}
+              </p>
+            )}
           </div>
           <p className="mt-5 text-xs leading-5 text-espresso-muted">
             Ước tính dựa trên mức sử dụng bạn nhập; hóa đơn thực tế có thể khác.

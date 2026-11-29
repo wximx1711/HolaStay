@@ -25,6 +25,13 @@ export type PublicRoom = {
   occupancyStatus: string;
   verificationStatus: string;
 };
+export type CostQuote = {
+  monthlyVnd: number;
+  moveInVnd: number;
+  electricityVnd: number;
+  waterVnd: number;
+  fixedFeesVnd: number;
+};
 export type ManagedRoom = {
   id: string;
   propertyId: string;
@@ -50,6 +57,12 @@ export type Property = {
   name: string;
   address: string;
   area: string;
+};
+export type PendingVerification = {
+  id: string;
+  roomId: string;
+  roomTitle: string;
+  requestedAt: string;
 };
 
 const base = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
@@ -100,6 +113,10 @@ export const api = {
     request<Page<PublicRoom>>(`/api/v1/rooms?${params}`),
   room: (id: string) =>
     request<PublicRoom>(`/api/v1/rooms/${encodeURIComponent(id)}`),
+  costQuote: (id: string, electricityKwh: number, waterM3: number) =>
+    request<CostQuote>(
+      `/api/v1/rooms/${encodeURIComponent(id)}/cost-quote?electricityKwh=${electricityKwh}&waterM3=${waterM3}`,
+    ),
   me: () => request<Account>("/api/v1/auth/me"),
   login: (email: string, password: string) =>
     request<Account>("/api/v1/auth/login", {
@@ -142,6 +159,26 @@ export const api = {
     request<ManagedRoom>(
       `/api/v1/landlord/rooms/${encodeURIComponent(id)}/submit`,
       { method: "POST" },
+    ),
+  requestVerification: (id: string) =>
+    request<void>(
+      `/api/v1/landlord/rooms/${encodeURIComponent(id)}/verification-requests`,
+      { method: "POST" },
+    ),
+  pendingVerifications: () =>
+    request<PendingVerification[]>("/api/v1/admin/verification-requests"),
+  decideVerification: (
+    id: string,
+    approved: boolean,
+    inspectionAt: string | null,
+    notes: string,
+  ) =>
+    request<void>(
+      `/api/v1/admin/verification-requests/${encodeURIComponent(id)}/decision`,
+      {
+        method: "POST",
+        body: JSON.stringify({ approved, inspectionAt, notes }),
+      },
     ),
   pendingRooms: () => request<Page<ManagedRoom>>("/api/v1/admin/rooms"),
   approveRoom: (id: string) =>

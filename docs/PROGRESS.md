@@ -42,3 +42,18 @@
 - Final verification for this checkpoint: `frontend/npm run format:check`, `typecheck`, `lint`, `build`, and production `npm audit` all passed; audit found 0 vulnerabilities. `backend/mvnw.cmd verify` passed 14/14 tests and Spotless. The combined deployment gate remains active.
 - Fresh-clone verification: cloned commit `f7bf8c5` into ignored `scratch/clone-f7bf8c5`; `npm ci`, frontend build/lint and backend `mvnw.cmd verify` all passed without the old local dataset. Runtime PostgreSQL integration remains blocked.
 - Follow-up structure cleanup: split the active React implementation into `pages/`, `components/`, `services/` and `utils/`; format/typecheck/lint/build passed without warnings. Edge smoke after the split rendered home and discovery at 390 px with no horizontal overflow; discovery showed an explicit error because PostgreSQL/backend were unavailable, as expected.
+
+## PostgreSQL local checkpoint — 2026-11-29
+
+- PostgreSQL 17.12 is now running locally. Created `holastay_dev` and `holastay_test`, both owned by the non-superuser `holastay_app`; credentials are only in ignored `.env`. Temporary administrator password file was removed. Flyway V1 and Hibernate validation passed on real PostgreSQL.
+- Added opt-in `dev` profile seed: four synthetic landlords, four properties, 24 rooms across four areas, including approved, pending and rejected states. Admin account was bootstrapped only through local environment variables. Counts after restart remained 5 users, 4 properties and 24 rooms; 16 approved visible rooms reached public API.
+- Live PostgreSQL revealed a public search 500 (`lower(bytea)` on null parameters). Fixed JPQL casts; keyword, area, rent, availability and sort now return successful responses. Live Admin and Landlord sessions worked; Landlord Admin API request returned 403.
+- Moved the room cost estimate to a public backend quote endpoint with bounded consumption and overflow checks. Frontend now reads the server quote. Quote and invalid input checked through live HTTP.
+- Added a separate PostgreSQL integration test on `holastay_test` for Flyway, public visibility, ownership, search and pricing. `backend/mvnw.cmd spotless:apply verify -q` passed 15 tests, 0 failures, 0 skipped. Frontend `format`, `typecheck`, `lint`, `build` passed. Local start/stop scripts were exercised: backend health UP, frontend HTTP 200, both ports closed after stop.
+- Remaining: media upload/gallery, verification workflow, reviews, viewing appointments, moving orders, broader browser E2E and UX acceptance. Combined deployment safety guard remains active. No production deployment attempted.
+
+### Verification follow-up
+
+- Added Flyway V2 for inspection time, reviewed-state consistency and one pending request per room. Landlord may request verification only for own approved room. Admin sees a pending queue and must provide inspection time and detailed internal notes to mark a room verified. Admin cannot verify an owned listing; review notes stay private. No demo room is seeded as verified.
+- Real PostgreSQL integration test covers request ownership and review transitions; suite remains 15/15. Live HTTP request, invalid approval (400), Admin rejection (204) and public `REJECTED` status passed. Frontend format/typecheck/lint/build passed. Physical inspection and browser UI E2E have not been performed.
+- Remaining major workflows: room media, reviews, viewing appointments, moving orders, admin management breadth, and full responsive/browser acceptance. Deployment guard remains active.

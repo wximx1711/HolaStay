@@ -272,6 +272,23 @@ export function LandlordDashboard() {
                     Gửi duyệt
                   </button>
                 )}
+                {room.listingStatus === "APPROVED" &&
+                  ["UNVERIFIED", "REJECTED", "EXPIRED"].includes(
+                    room.verificationStatus,
+                  ) && (
+                    <button
+                      disabled={busy}
+                      onClick={() =>
+                        void run(
+                          () => api.requestVerification(room.id),
+                          "Đã gửi yêu cầu xác minh phòng.",
+                        )
+                      }
+                      className="mt-4 rounded-lg border border-olive px-4 py-2 text-sm font-bold text-olive disabled:opacity-50"
+                    >
+                      Yêu cầu xác minh
+                    </button>
+                  )}
               </div>
             ))}
           </div>
