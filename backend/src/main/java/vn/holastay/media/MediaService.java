@@ -17,6 +17,7 @@ import vn.holastay.property.Property;
 import vn.holastay.property.PropertyRepository;
 import vn.holastay.room.Room;
 import vn.holastay.room.RoomRepository;
+import vn.holastay.user.UserAccount;
 import vn.holastay.user.UserAccountRepository;
 
 @Service
@@ -105,7 +106,11 @@ public class MediaService {
     Room room = rooms.findById(image.roomId).orElseThrow();
     if (!"PUBLIC".equals(image.accessLevel)
         || !room.visible
-        || !"APPROVED".equals(room.listingStatus)) {
+        || !"APPROVED".equals(room.listingStatus)
+        || !accounts
+            .findById(properties.findById(room.propertyId).orElseThrow().ownerId)
+            .filter(account -> account.status == UserAccount.Status.ACTIVE)
+            .isPresent()) {
       throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
     return content(image);

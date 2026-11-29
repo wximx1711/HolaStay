@@ -26,6 +26,7 @@ import vn.holastay.property.Property;
 import vn.holastay.property.PropertyRepository;
 import vn.holastay.review.ReviewService;
 import vn.holastay.room.RoomDtos.CreateRoom;
+import vn.holastay.user.AdminAccountController;
 import vn.holastay.user.UserAccount;
 import vn.holastay.user.UserAccountRepository;
 import vn.holastay.verification.VerificationService;
@@ -56,6 +57,7 @@ class RoomPostgresIntegrationTest {
   @Autowired private ViewingRequestRepository viewingRecords;
   @Autowired private ReviewService reviews;
   @Autowired private MovingService moving;
+  @Autowired private AdminAccountController adminAccounts;
   private Path uploadedPath;
 
   @AfterEach
@@ -142,6 +144,13 @@ class RoomPostgresIntegrationTest {
         .isEqualTo(1);
     assertThat(service.costQuote(draft.id(), 100, 4).monthlyVnd()).isEqualTo(2_895_000);
     assertThat(service.costQuote(draft.id(), 100, 4).moveInVnd()).isEqualTo(4_895_000);
+    adminAccounts.suspend(() -> admin.email, owner.id);
+    assertThat(service.publicRooms(0, 10).getTotalElements()).isZero();
+    assertThrows(ResponseStatusException.class, () -> service.publicRoom(draft.id()));
+    assertThrows(ResponseStatusException.class, () -> service.costQuote(draft.id(), 100, 4));
+    assertThrows(ResponseStatusException.class, () -> media.publicImage(imageId));
+    adminAccounts.activate(owner.id);
+    assertThat(service.publicRoom(draft.id()).id()).isEqualTo(draft.id());
     assertThrows(
         ResponseStatusException.class,
         () ->

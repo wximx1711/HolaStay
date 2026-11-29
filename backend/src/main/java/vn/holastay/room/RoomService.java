@@ -15,6 +15,7 @@ import vn.holastay.room.RoomDtos.CostQuote;
 import vn.holastay.room.RoomDtos.CreateRoom;
 import vn.holastay.room.RoomDtos.ManagedRoom;
 import vn.holastay.room.RoomDtos.PublicRoom;
+import vn.holastay.user.UserAccount;
 import vn.holastay.user.UserAccountRepository;
 
 @Service
@@ -92,7 +93,7 @@ public class RoomService {
   public PublicRoom publicRoom(UUID id) {
     Room room =
         rooms.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-    if (!room.visible || !"APPROVED".equals(room.listingStatus)) {
+    if (!room.visible || !"APPROVED".equals(room.listingStatus) || !activeOwner(room)) {
       throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
     return publicDto(room);
@@ -105,7 +106,7 @@ public class RoomService {
     }
     Room room =
         rooms.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-    if (!room.visible || !"APPROVED".equals(room.listingStatus)) {
+    if (!room.visible || !"APPROVED".equals(room.listingStatus) || !activeOwner(room)) {
       throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }
     try {
@@ -121,6 +122,14 @@ public class RoomService {
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST, "Cost estimate exceeds supported range");
     }
+  }
+
+  private boolean activeOwner(Room room) {
+    Property property = properties.findById(room.propertyId).orElseThrow();
+    return accounts
+        .findById(property.ownerId)
+        .filter(account -> account.status == UserAccount.Status.ACTIVE)
+        .isPresent();
   }
 
   @Transactional(readOnly = true)

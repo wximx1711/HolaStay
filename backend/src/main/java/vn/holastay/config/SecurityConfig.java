@@ -8,13 +8,17 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import vn.holastay.auth.AccountSessionGuard;
+import vn.holastay.user.UserAccountRepository;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
   @Bean
-  SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+  SecurityFilterChain securityFilterChain(HttpSecurity http, UserAccountRepository accounts)
+      throws Exception {
     http.authorizeHttpRequests(
         auth ->
             auth.requestMatchers("/api/v1/admin/**")
@@ -67,6 +71,7 @@ public class SecurityConfig {
     http.sessionManagement(
         session -> session.sessionFixation(fixation -> fixation.changeSessionId()));
     http.headers(Customizer.withDefaults());
+    http.addFilterAfter(new AccountSessionGuard(accounts), SecurityContextHolderFilter.class);
     return http.build();
   }
 }

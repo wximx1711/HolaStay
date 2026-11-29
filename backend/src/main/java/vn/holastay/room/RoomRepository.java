@@ -12,8 +12,9 @@ public interface RoomRepository extends JpaRepository<Room, UUID> {
 
   @Query(
       """
-      select r from Room r join Property p on r.propertyId = p.id
+      select r from Room r join Property p on r.propertyId = p.id join UserAccount owner on p.ownerId = owner.id
       where r.listingStatus = 'APPROVED' and r.visible = true
+        and owner.status = vn.holastay.user.UserAccount.Status.ACTIVE
         and (cast(:keyword as string) is null
              or lower(r.title) like lower(concat('%', cast(:keyword as string), '%'))
              or lower(p.name) like lower(concat('%', cast(:keyword as string), '%')))

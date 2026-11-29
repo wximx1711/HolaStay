@@ -7,6 +7,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -15,6 +18,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import vn.holastay.config.SecurityConfig;
+import vn.holastay.user.UserAccount;
+import vn.holastay.user.UserAccountRepository;
 
 @WebMvcTest(
     controllers = {
@@ -24,8 +29,18 @@ import vn.holastay.config.SecurityConfig;
     })
 @Import(SecurityConfig.class)
 class RoomHttpSecurityTest {
+  private static final Instant SESSION_STAMP = Instant.parse("2026-01-01T00:00:00Z");
   @Autowired MockMvc mvc;
   @MockitoBean RoomService rooms;
+  @MockitoBean UserAccountRepository accounts;
+
+  @BeforeEach
+  void activeLandlord() {
+    UserAccount account =
+        new UserAccount("landlord", "password", "Landlord", UserAccount.Role.LANDLORD);
+    account.updatedAt = SESSION_STAMP;
+    when(accounts.findByEmailIgnoreCase("landlord")).thenReturn(Optional.of(account));
+  }
 
   @Test
   void guestCanReadPublicList() throws Exception {
@@ -45,11 +60,15 @@ class RoomHttpSecurityTest {
 
   @Test
   void landlordCannotApproveRoom() throws Exception {
-    mvc.perform(get("/api/v1/admin/rooms").with(user("landlord").roles("LANDLORD")))
+    mvc.perform(
+            get("/api/v1/admin/rooms")
+                .with(user("landlord").roles("LANDLORD"))
+                .sessionAttr("HOLASTAY_AUTH_STAMP", SESSION_STAMP))
         .andExpect(status().isForbidden());
     mvc.perform(
             post("/api/v1/admin/rooms/00000000-0000-0000-0000-000000000001/approve")
                 .with(user("landlord").roles("LANDLORD"))
+                .sessionAttr("HOLASTAY_AUTH_STAMP", SESSION_STAMP)
                 .with(csrf()))
         .andExpect(status().isForbidden());
   }

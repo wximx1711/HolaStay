@@ -11,6 +11,7 @@ import vn.holastay.property.Property;
 import vn.holastay.property.PropertyRepository;
 import vn.holastay.room.Room;
 import vn.holastay.room.RoomRepository;
+import vn.holastay.room.RoomService;
 import vn.holastay.user.UserAccountRepository;
 
 @Service
@@ -30,16 +31,19 @@ public class ViewingService {
   private final RoomRepository rooms;
   private final PropertyRepository properties;
   private final UserAccountRepository accounts;
+  private final RoomService roomService;
 
   public ViewingService(
       ViewingRequestRepository requests,
       RoomRepository rooms,
       PropertyRepository properties,
-      UserAccountRepository accounts) {
+      UserAccountRepository accounts,
+      RoomService roomService) {
     this.requests = requests;
     this.rooms = rooms;
     this.properties = properties;
     this.accounts = accounts;
+    this.roomService = roomService;
   }
 
   @Transactional
@@ -51,6 +55,7 @@ public class ViewingService {
     }
     Room room =
         rooms.findById(roomId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    roomService.publicRoom(roomId);
     if (!room.visible || !"APPROVED".equals(room.listingStatus)) {
       throw new ResponseStatusException(HttpStatus.NOT_FOUND);
     }

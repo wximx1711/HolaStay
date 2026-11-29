@@ -1,6 +1,7 @@
 package vn.holastay.auth;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import vn.holastay.user.UserAccount;
@@ -52,6 +54,9 @@ public class AuthController {
   public record LoginRequest(@NotBlank String email, @NotBlank String password) {}
 
   public record AccountResponse(String email, String displayName, String role) {}
+
+  public record ChangePasswordRequest(
+      @NotBlank String currentPassword, @NotBlank @Size(min = 12, max = 128) String newPassword) {}
 
   @PostMapping("/register")
   @Transactional
@@ -85,6 +90,7 @@ public class AuthController {
         .getSession(true)
         .setAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY, context);
     UserAccount account = accounts.findByEmailIgnoreCase(authentication.getName()).orElseThrow();
+    servletRequest.getSession(true).setAttribute("HOLASTAY_AUTH_STAMP", account.updatedAt);
     return new AccountResponse(account.email, account.displayName, account.role.name());
   }
 
@@ -100,5 +106,29 @@ public class AuthController {
     }
     UserAccount account = accounts.findByEmailIgnoreCase(authentication.getName()).orElseThrow();
     return new AccountResponse(account.email, account.displayName, account.role.name());
+  }
+
+  @PostMapping("/change-password")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  @Transactional
+  public void changePassword(
+      Authentication authentication,
+      HttpServletRequest request,
+      @Valid @RequestBody ChangePasswordRequest change) {
+    if (authentication == null || !authentication.isAuthenticated()) {
+      throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+    }
+    UserAccount account = accounts.findByEmailIgnoreCase(authentication.getName()).orElseThrow();
+    if (!encoder.matches(change.currentPassword(), account.passwordHash)) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
+    }
+    if (encoder.matches(change.newPassword(), account.passwordHash)) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "New password must differ");
+    }
+    account.passwordHash = encoder.encode(change.newPassword());
+    account.updatedAt = java.time.Instant.now();
+    HttpSession session = request.getSession(false);
+    if (session != null) session.invalidate();
+    SecurityContextHolder.clearContext();
   }
 }

@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import vn.holastay.room.Room;
 import vn.holastay.room.RoomRepository;
+import vn.holastay.room.RoomService;
 import vn.holastay.user.UserAccountRepository;
 import vn.holastay.viewing.ViewingRequest;
 import vn.holastay.viewing.ViewingRequestRepository;
@@ -34,16 +35,19 @@ public class ReviewService {
   private final ViewingRequestRepository viewings;
   private final RoomRepository rooms;
   private final UserAccountRepository accounts;
+  private final RoomService roomService;
 
   public ReviewService(
       RoomReviewRepository reviews,
       ViewingRequestRepository viewings,
       RoomRepository rooms,
-      UserAccountRepository accounts) {
+      UserAccountRepository accounts,
+      RoomService roomService) {
     this.reviews = reviews;
     this.viewings = viewings;
     this.rooms = rooms;
     this.accounts = accounts;
+    this.roomService = roomService;
   }
 
   @Transactional(readOnly = true)
@@ -129,6 +133,7 @@ public class ReviewService {
   }
 
   private Room publicRoom(UUID id) {
+    roomService.publicRoom(id);
     Room room =
         rooms.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     if (!room.visible || !"APPROVED".equals(room.listingStatus)) {

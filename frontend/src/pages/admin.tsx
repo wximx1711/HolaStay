@@ -9,6 +9,7 @@ import {
 } from "../services/api";
 import { Empty, ErrorBox } from "../components/common";
 import { AdminMoving } from "./adminMoving";
+import { AdminAccounts } from "./adminAccounts";
 
 export function AdminDashboard() {
   const [rooms, setRooms] = useState<ManagedRoom[]>([]);
@@ -403,6 +404,7 @@ export function AdminDashboard() {
         )}
       </section>
       <AdminMoving />
+      <AdminAccounts />
     </div>
   );
 }

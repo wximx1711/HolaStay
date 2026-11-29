@@ -48,6 +48,8 @@ npm run dev
 
 Đăng ký tài khoản chủ trọ bằng giao diện hoặc dùng tài khoản seed. Nếu PostgreSQL chưa chạy, backend sẽ không khởi động. Seed là dữ liệu giả lập, không phải phòng thật.
 
+Người đã đăng nhập có thể đổi mật khẩu tại `/account`; thao tác này kết thúc các phiên cũ và yêu cầu đăng nhập lại. Admin quản lý trạng thái tài khoản Chủ trọ trong `/admin`. Khóa tài khoản thu hồi phiên và tạm ẩn phòng, ảnh và báo giá của Chủ trọ khỏi API công khai; mở lại tài khoản sẽ khôi phục khả năng hiển thị của các tin đã duyệt. Xác thực email, quên mật khẩu và Google Login chưa hoạt động; không dùng chức năng đăng ký hiện tại cho tài khoản thật trước khi hoàn thiện xác thực email.
+
 ## Kiểm tra mã nguồn
 
 ```powershell

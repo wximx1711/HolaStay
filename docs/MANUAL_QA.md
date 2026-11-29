@@ -9,4 +9,6 @@ Requires PostgreSQL running and the setup in [README](../README.md). Record actu
 5. Data: restart backend and verify records persist. Check Flyway migration status. Check that no private notes, credentials or unpublished rooms appear in public API responses or frontend bundle.
 6. UI: check desktop and 390 px mobile layouts, keyboard navigation, form validation and empty/error/loading states.
 
-Not yet testable as complete workflows: image upload, location map, authenticated reviews, viewing requests and moving service orders.
+Additional local checks: upload a room image before submission; request a verification and reject it without physical evidence; submit a viewing appointment; moderate a review; place a moving order and check its status. Log in as Admin, suspend a test Landlord, confirm its old session returns 401 and its approved rooms disappear from search, direct detail, quote and public media; reactivate and confirm visibility returns. Change a disposable Landlord password, confirm the old session returns 401 and the new password works. Remove disposable test data afterward.
+
+Still unverified in browser: full image/gallery, review, viewing, moving and account management journeys. Map, room comparison, email verification, password reset, Google Login and AI Assistant are not yet implemented.

@@ -1,5 +1,10 @@
 ﻿export type Role = "LANDLORD" | "ADMIN";
 export type Account = { email: string; displayName: string; role: Role };
+export type ManagedAccount = Account & {
+  id: string;
+  status: "ACTIVE" | "PENDING" | "SUSPENDED";
+  createdAt: string;
+};
 export type Page<T> = {
   content: T[];
   page: {
@@ -272,6 +277,18 @@ export const api = {
       { method: "POST" },
     ),
   me: () => request<Account>("/api/v1/auth/me"),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<void>("/api/v1/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, newPassword }),
+    }),
+  accounts: (page: number) =>
+    request<Page<ManagedAccount>>(`/api/v1/admin/accounts?page=${page}`),
+  setAccountStatus: (id: string, action: "suspend" | "activate") =>
+    request<ManagedAccount>(
+      `/api/v1/admin/accounts/${encodeURIComponent(id)}/${action}`,
+      { method: "POST" },
+    ),
   login: (email: string, password: string) =>
     request<Account>("/api/v1/auth/login", {
       method: "POST",

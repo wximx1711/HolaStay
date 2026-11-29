@@ -52,6 +52,11 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
             Đăng ký thành công. Hãy đăng nhập.
           </p>
         )}
+        {new URLSearchParams(location.search).has("passwordChanged") && (
+          <p className="mt-4 rounded-lg bg-olive-bg p-3 text-sm text-olive">
+            Đã đổi mật khẩu. Hãy đăng nhập lại.
+          </p>
+        )}
         {error && (
           <div className="mt-4">
             <ErrorBox text={error} />

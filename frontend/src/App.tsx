@@ -10,6 +10,7 @@ import { AuthPage } from "./pages/auth";
 import { LandlordDashboard } from "./pages/landlord";
 import { AdminDashboard } from "./pages/admin";
 import { MovingPage } from "./pages/moving";
+import { AccountPage } from "./pages/account";
 
 function Layout({
   account,
@@ -35,6 +36,16 @@ function Layout({
             >
               Tìm phòng
             </NavLink>
+            {account && (
+              <NavLink
+                to="/account"
+                className={({ isActive }) =>
+                  isActive ? "text-terracotta" : "hover:text-terracotta"
+                }
+              >
+                Tài khoản
+              </NavLink>
+            )}
             {account && (
               <NavLink
                 to={account.role === "ADMIN" ? "/admin" : "/landlord"}
@@ -70,6 +81,12 @@ function Layout({
           <Route path="/rooms" element={<Discovery />} />
           <Route path="/rooms/:id" element={<RoomDetail />} />
           <Route path="/moving" element={<MovingPage />} />
+          <Route
+            path="/account"
+            element={
+              account ? <AccountPage /> : <AccessGate account={account} />
+            }
+          />
           <Route path="/login" element={<AuthPage mode="login" />} />
           <Route path="/register" element={<AuthPage mode="register" />} />
           <Route
