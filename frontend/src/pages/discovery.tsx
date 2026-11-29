@@ -1,5 +1,5 @@
 import { label, message, money } from "../utils/format";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, Building2, MapPin, SlidersHorizontal } from "lucide-react";
 import { api, mediaUrl, type PublicRoom } from "../services/api";
@@ -72,6 +72,11 @@ export function Discovery() {
   const [error, setError] = useState("");
   const [showMap, setShowMap] = useState(false);
   const [compared, setCompared] = useState<PublicRoom[]>([]);
+  const [keyword, setKeyword] = useState(params.get("keyword") || "");
+  const [area, setArea] = useState(params.get("area") || "");
+  const [minRent, setMinRent] = useState(params.get("minRent") || "");
+  const [maxRent, setMaxRent] = useState(params.get("maxRent") || "");
+  const [filterError, setFilterError] = useState("");
   const query = params.toString();
   useEffect(() => {
     let active = true;
@@ -103,6 +108,27 @@ export function Discovery() {
     setLoading(true);
     setParams(next);
   };
+  const applyFilters = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (minRent && maxRent && Number(minRent) > Number(maxRent)) {
+      setFilterError("Giá từ phải nhỏ hơn hoặc bằng giá đến.");
+      return;
+    }
+    setFilterError("");
+    const next = new URLSearchParams(params);
+    for (const [key, value] of Object.entries({
+      keyword: keyword.trim(),
+      area: area.trim(),
+      minRent,
+      maxRent,
+    })) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    next.delete("page");
+    setLoading(true);
+    setParams(next);
+  };
   const toggleCompare = (room: PublicRoom) => {
     setCompared((current) =>
       current.some((item) => item.id === room.id)
@@ -125,14 +151,18 @@ export function Discovery() {
           Chỉ hiển thị tin đã được duyệt và đang công khai.
         </p>
       </div>
-      <div className="mb-7 grid gap-3 rounded-2xl border border-orange-100 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+      <form
+        onSubmit={applyFilters}
+        className="mb-7 grid gap-3 rounded-2xl border border-orange-100 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6"
+      >
         <label className="text-sm font-semibold lg:col-span-2">
           Từ khóa
           <input
             className="mt-1 w-full rounded-lg border border-orange-200 px-3 py-2"
             placeholder="Tên phòng, khu trọ"
-            value={params.get("keyword") || ""}
-            onChange={(e) => update("keyword", e.target.value)}
+            value={keyword}
+            maxLength={120}
+            onChange={(e) => setKeyword(e.target.value)}
           />
         </label>
         <label className="text-sm font-semibold">
@@ -140,19 +170,31 @@ export function Discovery() {
           <input
             className="mt-1 w-full rounded-lg border border-orange-200 px-3 py-2"
             placeholder="Ví dụ: Tân Xã"
-            value={params.get("area") || ""}
-            onChange={(e) => update("area", e.target.value)}
+            value={area}
+            maxLength={120}
+            onChange={(e) => setArea(e.target.value)}
           />
         </label>
         <label className="text-sm font-semibold">
-          Giá tối đa
+          Giá từ
           <input
             type="number"
             min="0"
             className="mt-1 w-full rounded-lg border border-orange-200 px-3 py-2"
             placeholder="VNĐ / tháng"
-            value={params.get("maxRent") || ""}
-            onChange={(e) => update("maxRent", e.target.value)}
+            value={minRent}
+            onChange={(e) => setMinRent(e.target.value)}
+          />
+        </label>
+        <label className="text-sm font-semibold">
+          Giá đến
+          <input
+            type="number"
+            min="0"
+            className="mt-1 w-full rounded-lg border border-orange-200 px-3 py-2"
+            placeholder="VNĐ / tháng"
+            value={maxRent}
+            onChange={(e) => setMaxRent(e.target.value)}
           />
         </label>
         <label className="flex items-end gap-2 pb-2 text-sm font-semibold">
@@ -165,7 +207,20 @@ export function Discovery() {
           />{" "}
           Chỉ phòng còn trống
         </label>
-      </div>
+        <div className="flex flex-col justify-end gap-2 sm:col-span-2 lg:col-span-6 lg:flex-row lg:items-center">
+          {filterError && (
+            <p role="alert" className="text-sm text-red-700">
+              {filterError}
+            </p>
+          )}
+          <button
+            type="submit"
+            className="rounded-lg bg-terracotta px-5 py-2.5 font-bold text-white"
+          >
+            Áp dụng bộ lọc
+          </button>
+        </div>
+      </form>
       <div className="mb-4 flex items-center justify-between gap-3 text-sm text-espresso-muted">
         <span className="inline-flex items-center gap-2">
           <SlidersHorizontal size={16} />

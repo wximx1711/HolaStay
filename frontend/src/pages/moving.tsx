@@ -6,6 +6,7 @@ import {
   type MovingPackage,
 } from "../services/api";
 import { Empty, ErrorBox } from "../components/common";
+import { toast } from "../components/toast";
 import { label, message, money } from "../utils/format";
 
 export function MovingPage() {
@@ -60,9 +61,11 @@ export function MovingPage() {
         desiredAt: new Date(String(values.get("desiredAt"))).toISOString(),
       });
       setReceipt(created);
+      toast.success("Đã gửi yêu cầu chuyển trọ. Lưu mã đơn để tra cứu.");
       form.reset();
     } catch (err) {
       setOrderError(message(err));
+      toast.error(message(err));
     } finally {
       setBusy(false);
     }
@@ -80,6 +83,7 @@ export function MovingPage() {
           String(values.get("email")),
         ),
       );
+      toast.info("Đã tải trạng thái đơn chuyển trọ.");
     } catch (err) {
       setLookupError(message(err));
     }

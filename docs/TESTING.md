@@ -46,3 +46,11 @@ Moving follow-up: Flyway V6 applied on separate dev and test databases. PostgreS
 Edge headless mobile check at 390 px rendered `/moving` with one package, two forms, no alert and no horizontal overflow. Browser submission, Admin UI interaction and spam/load tests remain unrun.
 
 Account security follow-up: PostgreSQL integration test verified suspension hides room list/detail, quote and image, and reactivation restores them. Maven Spotless/verify passed 17/17 tests. Live HTTP used a disposable Landlord: owned endpoint 200 before lock, 401 after Admin lock, 401 from the old session after password change, and 200 after login with the new password. Test account was deleted. Google OAuth, OTP, email delivery, password reset, browser account UI and abuse/load checks remain unrun or unimplemented.
+
+## Current browser smoke (2026-11-29)
+
+With PostgreSQL, backend and frontend running and the development seed enabled, run `cd frontend; npm run test:e2e`. The test uses Edge by default; set `EDGE_PATH` and `E2E_BASE_URL` for another executable or URL. It checks six public routes at 375, 390, 768, 1280 and 1440 px, then interacts with room price filtering, map, comparison, a real room detail and login field errors. Latest result: **PASS, 30/30 responsive cases and the listed interactions**. It does not mutate database records.
+
+An additional local Edge check logged in as Admin using ignored local credentials, opened/canceled listing approval and account-lock dialogs, and observed login success Toast. No approval or lock was submitted. Backend `spotless:apply verify -q` previously passed 23/23 tests against `holastay_test`; no backend code was changed in this UI phase. Full user journeys, negative security cases and persistence after restart remain separate acceptance work.
+
+Admin account search follow-up: Maven Spotless/verify passed **24/24**, including a new PostgreSQL test for role/status search, literal wildcard handling and invalid status. Live browser Admin search filtered to one active matching Landlord; direct invalid status returned HTTP 400. Dashboard responsive check passed at five widths for both Admin and Landlord; the Admin fee preview opened and displayed all declared fee types. These are read-only/cancel-only checks, not approval or account-state transition E2E.

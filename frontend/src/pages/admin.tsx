@@ -10,14 +10,21 @@ import {
 import { Empty, ErrorBox } from "../components/common";
 import { AdminMoving } from "./adminMoving";
 import { AdminAccounts } from "./adminAccounts";
+import { ConfirmDialog } from "../components/ConfirmDialog";
+import { toast } from "../components/toast";
+
+const declaredFee = (value: number | null) =>
+  value === null ? "Chưa khai báo" : money(value);
 
 export function AdminDashboard() {
   const [rooms, setRooms] = useState<ManagedRoom[]>([]);
   const [verifications, setVerifications] = useState<PendingVerification[]>([]);
   const [reviews, setReviews] = useState<PendingReview[]>([]);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [approvalTarget, setApprovalTarget] = useState<ManagedRoom | null>(
+    null,
+  );
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
   const [verificationNotes, setVerificationNotes] = useState("");
@@ -64,16 +71,15 @@ export function AdminDashboard() {
     };
   }, []);
   const approve = async (room: ManagedRoom) => {
-    if (!window.confirm(`Duyệt tin "${room.title}"?`)) return;
     setBusy(true);
     setError("");
-    setNotice("");
     try {
       await api.approveRoom(room.id);
       await refresh();
-      setNotice("Đã duyệt tin đăng.");
+      setApprovalTarget(null);
+      toast.success("Đã duyệt tin đăng.");
     } catch (err) {
-      setError(message(err));
+      toast.error(message(err));
     } finally {
       setBusy(false);
     }
@@ -85,15 +91,14 @@ export function AdminDashboard() {
     event.preventDefault();
     setBusy(true);
     setError("");
-    setNotice("");
     try {
       await api.rejectRoom(room.id, rejectionReason.trim());
       await refresh();
       setRejectingId(null);
       setRejectionReason("");
-      setNotice("Đã từ chối tin đăng và gửi lý do cho chủ trọ.");
+      toast.success("Đã từ chối tin đăng và gửi lý do cho chủ trọ.");
     } catch (err) {
-      setError(message(err));
+      toast.error(message(err));
     } finally {
       setBusy(false);
     }
@@ -104,7 +109,6 @@ export function AdminDashboard() {
   ) => {
     setBusy(true);
     setError("");
-    setNotice("");
     try {
       await api.decideVerification(
         verification.id,
@@ -116,9 +120,9 @@ export function AdminDashboard() {
       setReviewingId(null);
       setVerificationNotes("");
       setInspectionAt("");
-      setNotice(approved ? "Đã xác minh phòng." : "Đã từ chối xác minh.");
+      toast.success(approved ? "Đã xác minh phòng." : "Đã từ chối xác minh.");
     } catch (err) {
-      setError(message(err));
+      toast.error(message(err));
     } finally {
       setBusy(false);
     }
@@ -126,7 +130,6 @@ export function AdminDashboard() {
   const decideReview = async (item: PendingReview, approved: boolean) => {
     setBusy(true);
     setError("");
-    setNotice("");
     try {
       await api.decideReview(
         item.id,
@@ -136,9 +139,9 @@ export function AdminDashboard() {
       await refresh();
       setReviewRejectingId(null);
       setReviewReason("");
-      setNotice(approved ? "Đã duyệt đánh giá." : "Đã từ chối đánh giá.");
+      toast.success(approved ? "Đã duyệt đánh giá." : "Đã từ chối đánh giá.");
     } catch (err) {
-      setError(message(err));
+      toast.error(message(err));
     } finally {
       setBusy(false);
     }
@@ -149,17 +152,32 @@ export function AdminDashboard() {
       <p className="mt-2 text-espresso-muted">
         Duyệt tin đăng không đồng nghĩa với xác minh phòng thực địa.
       </p>
+      <nav
+        aria-label="Mục quản trị"
+        className="mt-6 flex flex-wrap gap-2 text-sm"
+      >
+        {[
+          ["#pending-listings", `Tin chờ duyệt (${rooms.length})`],
+          ["#verification-queue", `Xác minh (${verifications.length})`],
+          ["#review-queue", `Đánh giá (${reviews.length})`],
+          ["#moving-management", "Chuyển trọ"],
+          ["#account-management", "Tài khoản"],
+        ].map(([href, text]) => (
+          <a
+            key={href}
+            href={href}
+            className="rounded-full border border-orange-200 bg-white px-4 py-2 font-semibold text-terracotta hover:bg-orange-50"
+          >
+            {text}
+          </a>
+        ))}
+      </nav>
       {error && (
         <div className="mt-5">
           <ErrorBox text={error} />
         </div>
       )}
-      {notice && (
-        <p role="status" className="mt-5 rounded-lg bg-olive-bg p-3 text-olive">
-          {notice}
-        </p>
-      )}
-      <div className="mt-8 space-y-4">
+      <div id="pending-listings" className="mt-8 scroll-mt-24 space-y-4">
         {rooms.length === 0 ? (
           <Empty text="Không có tin chờ duyệt." />
         ) : (
@@ -177,6 +195,52 @@ export function AdminDashboard() {
                 <p className="mt-1 text-xs text-espresso-muted">
                   Trạng thái xác minh: {label(room.verificationStatus)}
                 </p>
+                <details className="mt-3 max-w-xl rounded-lg border border-orange-100 bg-soft-ivory-light p-3 text-sm">
+                  <summary className="cursor-pointer font-semibold text-terracotta">
+                    Xem mô tả và chi phí trước khi duyệt
+                  </summary>
+                  <p className="mt-3 whitespace-pre-line leading-6">
+                    {room.description}
+                  </p>
+                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-orange-100 pt-3 text-xs sm:grid-cols-3">
+                    <div>
+                      <dt className="text-espresso-muted">Cọc</dt>
+                      <dd className="font-semibold">
+                        {money(room.depositVnd)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-espresso-muted">Điện / kWh</dt>
+                      <dd className="font-semibold">
+                        {declaredFee(room.electricityVnd)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-espresso-muted">Nước / m³</dt>
+                      <dd className="font-semibold">
+                        {declaredFee(room.waterVnd)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-espresso-muted">Internet / tháng</dt>
+                      <dd className="font-semibold">
+                        {declaredFee(room.internetVnd)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-espresso-muted">Dịch vụ / tháng</dt>
+                      <dd className="font-semibold">
+                        {declaredFee(room.serviceVnd)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-espresso-muted">Gửi xe / tháng</dt>
+                      <dd className="font-semibold">
+                        {declaredFee(room.parkingVnd)}
+                      </dd>
+                    </div>
+                  </dl>
+                </details>
                 {room.imageIds.length > 0 && (
                   <div className="mt-3 flex gap-2 overflow-x-auto">
                     {room.imageIds.map((imageId) => (
@@ -194,7 +258,7 @@ export function AdminDashboard() {
                 <div className="flex gap-2">
                   <button
                     disabled={busy}
-                    onClick={() => void approve(room)}
+                    onClick={() => setApprovalTarget(room)}
                     className="rounded-lg bg-terracotta px-5 py-2 font-bold text-white disabled:opacity-50"
                   >
                     Duyệt tin
@@ -237,7 +301,7 @@ export function AdminDashboard() {
           ))
         )}
       </div>
-      <section className="mt-12">
+      <section id="verification-queue" className="mt-12 scroll-mt-24">
         <h2 className="text-2xl font-bold">Yêu cầu xác minh thực địa</h2>
         <p className="mt-2 text-sm text-espresso-muted">
           Chỉ xác nhận sau khi đã kiểm tra phòng thực tế. Ghi chú kiểm tra chỉ
@@ -333,7 +397,7 @@ export function AdminDashboard() {
           </div>
         )}
       </section>
-      <section className="mt-12">
+      <section id="review-queue" className="mt-12 scroll-mt-24">
         <h2 className="text-2xl font-bold">Đánh giá chờ duyệt</h2>
         <p className="mt-2 text-sm text-espresso-muted">
           Kiểm tra nội dung trước khi hiển thị công khai. Email người gửi chỉ
@@ -405,6 +469,16 @@ export function AdminDashboard() {
       </section>
       <AdminMoving />
       <AdminAccounts />
+      {approvalTarget && (
+        <ConfirmDialog
+          title="Duyệt tin đăng?"
+          description={`Tin “${approvalTarget.title}” sẽ hiển thị công khai. Duyệt tin không đồng nghĩa với xác minh thực địa.`}
+          confirmLabel="Duyệt và công khai"
+          busy={busy}
+          onCancel={() => setApprovalTarget(null)}
+          onConfirm={() => void approve(approvalTarget)}
+        />
+      )}
     </div>
   );
 }

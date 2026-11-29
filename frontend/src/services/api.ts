@@ -343,8 +343,10 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ currentPassword, newPassword }),
     }),
-  accounts: (page: number) =>
-    request<Page<ManagedAccount>>(`/api/v1/admin/accounts?page=${page}`),
+  accounts: (page: number, search = "", status = "ALL") =>
+    request<Page<ManagedAccount>>(
+      `/api/v1/admin/accounts?page=${page}&search=${encodeURIComponent(search)}&status=${encodeURIComponent(status)}`,
+    ),
   setAccountStatus: (id: string, action: "suspend" | "activate") =>
     request<ManagedAccount>(
       `/api/v1/admin/accounts/${encodeURIComponent(id)}/${action}`,

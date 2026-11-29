@@ -60,6 +60,7 @@ npm run format:check
 npm run typecheck
 npm run lint
 npm run build
+npm run test:e2e # requires local frontend, backend and seeded PostgreSQL
 ```
 
 ```powershell

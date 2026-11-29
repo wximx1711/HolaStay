@@ -24,12 +24,20 @@ export function Field({
   type = "text",
   required = false,
   minLength,
+  maxLength,
+  autoComplete,
+  error,
+  onInput,
 }: {
   name: string;
   label: string;
   type?: string;
   required?: boolean;
   minLength?: number;
+  maxLength?: number;
+  autoComplete?: string;
+  error?: string;
+  onInput?: () => void;
 }) {
   return (
     <label className="block text-sm font-semibold">
@@ -39,8 +47,21 @@ export function Field({
         type={type}
         required={required}
         minLength={minLength}
-        className="mt-1 block w-full rounded-lg border border-orange-200 px-3 py-2.5 outline-none focus:border-terracotta"
+        maxLength={maxLength}
+        autoComplete={autoComplete}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${name}-error` : undefined}
+        onInput={onInput}
+        className={`mt-1 block w-full rounded-lg border px-3 py-2.5 outline-none focus:border-terracotta ${error ? "border-red-500" : "border-orange-200"}`}
       />
+      {error && (
+        <span
+          id={`${name}-error`}
+          className="mt-1 block text-xs font-normal text-red-700"
+        >
+          {error}
+        </span>
+      )}
     </label>
   );
 }

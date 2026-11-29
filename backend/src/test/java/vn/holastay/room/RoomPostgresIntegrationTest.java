@@ -67,6 +67,40 @@ class RoomPostgresIntegrationTest {
 
   @Test
   @Transactional
+  void adminAccountSearchFiltersOnDatabaseAndEscapesWildcards() {
+    String suffix = UUID.randomUUID().toString().substring(0, 8);
+    UserAccount first =
+        accounts.save(
+            new UserAccount(
+                "alpha-" + suffix + "@example.invalid",
+                "hash",
+                "Alpha landlord",
+                UserAccount.Role.LANDLORD));
+    UserAccount second =
+        accounts.save(
+            new UserAccount(
+                "beta-" + suffix + "@example.invalid",
+                "hash",
+                "Beta landlord",
+                UserAccount.Role.LANDLORD));
+    second.status = UserAccount.Status.SUSPENDED;
+    accounts.save(
+        new UserAccount(
+            "admin-" + suffix + "@example.invalid", "hash", "Alpha admin", UserAccount.Role.ADMIN));
+
+    var result = adminAccounts.list(0, suffix, "ACTIVE");
+    assertThat(result.getContent())
+        .extracting(AdminAccountController.AccountView::id)
+        .containsExactly(first.id);
+    assertThat(adminAccounts.list(0, suffix, "SUSPENDED").getContent())
+        .extracting(AdminAccountController.AccountView::id)
+        .containsExactly(second.id);
+    assertThat(adminAccounts.list(0, "%", "ALL").getContent()).isEmpty();
+    assertThrows(ResponseStatusException.class, () -> adminAccounts.list(0, "", "INVALID"));
+  }
+
+  @Test
+  @Transactional
   void flywayPersistencePublicVisibilityCostAndOwnership() {
     UserAccount owner =
         accounts.save(

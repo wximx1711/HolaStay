@@ -27,19 +27,19 @@ export function Landing() {
           </p>
           <form
             onSubmit={submit}
-            className="mt-9 flex max-w-2xl gap-2 rounded-2xl bg-white p-2 text-dark-espresso"
+            className="mt-9 flex max-w-2xl flex-col gap-2 rounded-2xl bg-white p-2 text-dark-espresso sm:flex-row"
           >
             <label className="sr-only" htmlFor="hero-search">
               Tìm phòng trọ
             </label>
             <input
               id="hero-search"
-              className="min-w-0 flex-1 px-3 outline-none"
+              className="min-h-11 min-w-0 flex-1 rounded-lg px-3 outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
               placeholder="Tên phòng hoặc khu trọ..."
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
             />
-            <button className="inline-flex items-center gap-2 rounded-xl bg-warm-orange px-5 py-3 font-bold text-white hover:bg-warm-orange-hover">
+            <button className="inline-flex items-center justify-center gap-2 rounded-xl bg-warm-orange px-5 py-3 font-bold text-white hover:bg-warm-orange-hover">
               <Search size={18} /> Tìm phòng
             </button>
           </form>

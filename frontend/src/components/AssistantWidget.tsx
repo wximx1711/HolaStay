@@ -62,10 +62,11 @@ export function AssistantWidget() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex items-center gap-2 rounded-full bg-terracotta px-5 py-3 font-bold text-white shadow-lg"
+          className="flex h-12 w-12 items-center justify-center gap-2 rounded-full bg-terracotta font-bold text-white shadow-lg sm:h-auto sm:w-auto sm:px-5 sm:py-3"
           aria-label="Mở trợ lý HolaStay AI"
         >
-          <Bot size={20} /> Hỏi HolaStay
+          <Bot size={20} />{" "}
+          <span className="hidden sm:inline">Hỏi HolaStay</span>
         </button>
       ) : (
         <section

@@ -10,6 +10,7 @@ import {
   type PublicReviews,
 } from "../services/api";
 import { ErrorBox } from "../components/common";
+import { toast } from "../components/toast";
 
 export function RoomDetail() {
   const { id } = useParams();
@@ -86,6 +87,7 @@ export function RoomDetail() {
         new Date(String(data.get("desiredAt"))).toISOString(),
       );
       setBookingReference(result.id);
+      toast.success("Đã gửi yêu cầu xem phòng. Chủ trọ sẽ xác nhận lịch.");
       form.reset();
     } catch (err) {
       setBookingError(message(err));
@@ -112,6 +114,7 @@ export function RoomDetail() {
       setReviewNotice(
         "Đã gửi đánh giá. Nội dung sẽ hiển thị sau khi Admin duyệt.",
       );
+      toast.success("Đã gửi đánh giá để Admin kiểm duyệt.");
       form.reset();
     } catch (err) {
       setReviewError(message(err));

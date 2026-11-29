@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "format": "prettier --write src",
     "format:check": "prettier --check src",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "test:e2e": "node e2e/public-smoke.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.3",

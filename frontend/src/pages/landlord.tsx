@@ -9,6 +9,7 @@ import {
   type RoomInput,
 } from "../services/api";
 import { Empty, ErrorBox, Field } from "../components/common";
+import { toast } from "../components/toast";
 
 function readRoomInput(form: HTMLFormElement): RoomInput {
   const data = new FormData(form);
@@ -34,7 +35,6 @@ export function LandlordDashboard() {
   const [rooms, setRooms] = useState<ManagedRoom[]>([]);
   const [viewings, setViewings] = useState<OwnedViewing[]>([]);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -79,14 +79,13 @@ export function LandlordDashboard() {
   ): Promise<boolean> => {
     setBusy(true);
     setError("");
-    setNotice("");
     try {
       await action();
       await refresh();
-      setNotice(success);
+      toast.success(success);
       return true;
     } catch (err) {
-      setError(message(err));
+      toast.error(message(err));
       return false;
     } finally {
       setBusy(false);
@@ -153,18 +152,45 @@ export function LandlordDashboard() {
       <p className="mt-2 text-espresso-muted">
         Tạo khu trọ, thêm phòng và gửi tin cho Admin duyệt.
       </p>
+      <nav
+        aria-label="Mục quản lý nhà trọ"
+        className="mt-6 flex flex-wrap gap-2 text-sm"
+      >
+        <a
+          href="#create-property"
+          className="rounded-full border border-orange-200 bg-white px-4 py-2 font-semibold text-terracotta"
+        >
+          Khu trọ ({properties.length})
+        </a>
+        <a
+          href="#create-room"
+          className="rounded-full border border-orange-200 bg-white px-4 py-2 font-semibold text-terracotta"
+        >
+          Tạo phòng
+        </a>
+        <a
+          href="#my-rooms"
+          className="rounded-full border border-orange-200 bg-white px-4 py-2 font-semibold text-terracotta"
+        >
+          Phòng của tôi ({rooms.length})
+        </a>
+        <a
+          href="#viewing-requests"
+          className="rounded-full border border-orange-200 bg-white px-4 py-2 font-semibold text-terracotta"
+        >
+          Lịch xem ({viewings.length})
+        </a>
+      </nav>
       {error && (
         <div className="mt-5">
           <ErrorBox text={error} />
         </div>
       )}
-      {notice && (
-        <p role="status" className="mt-5 rounded-lg bg-olive-bg p-3 text-olive">
-          {notice}
-        </p>
-      )}
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl bg-white p-6 shadow-sm">
+        <section
+          id="create-property"
+          className="scroll-mt-24 rounded-2xl bg-white p-6 shadow-sm"
+        >
           <h2 className="text-xl font-bold">Tạo khu trọ</h2>
           <form onSubmit={createProperty} className="mt-4 space-y-3">
             <Field name="name" label="Tên khu trọ" required />
@@ -293,7 +319,10 @@ export function LandlordDashboard() {
             ))}
           </div>
         </section>
-        <section className="rounded-2xl bg-white p-6 shadow-sm">
+        <section
+          id="create-room"
+          className="scroll-mt-24 rounded-2xl bg-white p-6 shadow-sm"
+        >
           <h2 className="text-xl font-bold">Tạo phòng</h2>
           {properties.length === 0 ? (
             <p className="mt-4 text-sm text-espresso-muted">
@@ -396,7 +425,7 @@ export function LandlordDashboard() {
           )}
         </section>
       </div>
-      <section className="mt-8">
+      <section id="my-rooms" className="mt-8 scroll-mt-24">
         <h2 className="mb-4 text-xl font-bold">Phòng của tôi</h2>
         {rooms.length === 0 ? (
           <Empty text="Chưa có phòng nào." />
@@ -654,7 +683,7 @@ export function LandlordDashboard() {
           </div>
         )}
       </section>
-      <section className="mt-10">
+      <section id="viewing-requests" className="mt-10 scroll-mt-24">
         <h2 className="mb-4 text-xl font-bold">Yêu cầu xem phòng</h2>
         {viewings.length === 0 ? (
           <Empty text="Chưa có yêu cầu xem phòng." />

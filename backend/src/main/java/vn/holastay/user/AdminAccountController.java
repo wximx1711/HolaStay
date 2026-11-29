@@ -2,9 +2,12 @@ package vn.holastay.user;
 
 import java.security.Principal;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,9 +42,45 @@ public class AdminAccountController {
 
   @GetMapping
   @Transactional(readOnly = true)
-  public Page<AccountView> list(@RequestParam(defaultValue = "0") int page) {
-    if (page < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-    return accounts.findAllByOrderByCreatedAtDesc(PageRequest.of(page, 20)).map(AccountView::of);
+  public Page<AccountView> list(
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "") String search,
+      @RequestParam(defaultValue = "ALL") String status) {
+    String term = search.trim().toLowerCase(Locale.ROOT);
+    String normalizedStatus = status.trim().toUpperCase(Locale.ROOT);
+    if (page < 0
+        || term.length() > 120
+        || !(normalizedStatus.equals("ALL")
+            || normalizedStatus.equals("PENDING")
+            || normalizedStatus.equals("ACTIVE")
+            || normalizedStatus.equals("SUSPENDED"))) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid account filters");
+    }
+    Specification<UserAccount> criteria =
+        (root, query, builder) -> {
+          var condition = builder.equal(root.get("role"), UserAccount.Role.LANDLORD);
+          if (!normalizedStatus.equals("ALL")) {
+            condition =
+                builder.and(
+                    condition,
+                    builder.equal(
+                        root.get("status"), UserAccount.Status.valueOf(normalizedStatus)));
+          }
+          if (!term.isEmpty()) {
+            String pattern =
+                "%" + term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+            condition =
+                builder.and(
+                    condition,
+                    builder.or(
+                        builder.like(builder.lower(root.get("email")), pattern, '\\'),
+                        builder.like(builder.lower(root.get("displayName")), pattern, '\\')));
+          }
+          return condition;
+        };
+    return accounts
+        .findAll(criteria, PageRequest.of(page, 20, Sort.by(Sort.Direction.DESC, "createdAt")))
+        .map(AccountView::of);
   }
 
   @PostMapping("/{id}/suspend")

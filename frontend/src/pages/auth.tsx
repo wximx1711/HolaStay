@@ -3,11 +3,13 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../services/api";
 import { ErrorBox, Field } from "../components/common";
+import { toast } from "../components/toast";
 
 export function AuthPage({ mode }: { mode: "login" | "register" }) {
   const navigate = useNavigate();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [emailAvailable, setEmailAvailable] = useState<boolean | null>(null);
   useEffect(() => {
     let active = true;
@@ -25,25 +27,35 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
   }, []);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const email = String(data.get("email") || "").trim();
+    const password = String(data.get("password") || "");
+    const displayName = String(data.get("displayName") || "").trim();
+    const errors: Record<string, string> = {};
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320)
+      errors.email = "Nhập email hợp lệ.";
+    if (!password) errors.password = "Nhập mật khẩu.";
+    else if (
+      mode === "register" &&
+      (password.length < 12 || password.length > 128)
+    )
+      errors.password = "Mật khẩu cần 12–128 ký tự.";
+    if (mode === "register" && (!displayName || displayName.length > 120))
+      errors.displayName = "Nhập tên hiển thị tối đa 120 ký tự.";
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) return;
     setBusy(true);
     setError("");
-    const data = new FormData(event.currentTarget);
     try {
       if (mode === "register") {
-        const email = String(data.get("email"));
-        await api.register(
-          email,
-          String(data.get("password")),
-          String(data.get("displayName")),
-        );
+        await api.register(email, password, displayName);
         navigate("/verify-email", { state: { email } });
+        toast.info("Nếu tài khoản hợp lệ, mã xác thực đã được gửi tới email.");
       } else {
-        const account = await api.login(
-          String(data.get("email")),
-          String(data.get("password")),
-        );
+        const account = await api.login(email, password);
         window.dispatchEvent(new Event("holastay:auth"));
         navigate(account.role === "ADMIN" ? "/admin" : "/landlord");
+        toast.success("Đăng nhập thành công.");
       }
     } catch (err) {
       setError(message(err));
@@ -81,16 +93,45 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
             <ErrorBox text={error} />
           </div>
         )}
-        <form onSubmit={submit} className="mt-6 space-y-4">
+        <form onSubmit={submit} noValidate className="mt-6 space-y-4">
           {mode === "register" && (
-            <Field name="displayName" label="Tên hiển thị" required />
+            <Field
+              name="displayName"
+              label="Tên hiển thị"
+              required
+              maxLength={120}
+              autoComplete="name"
+              error={fieldErrors.displayName}
+              onInput={() =>
+                setFieldErrors((current) => ({ ...current, displayName: "" }))
+              }
+            />
           )}
-          <Field name="email" label="Email" type="email" required />
+          <Field
+            name="email"
+            label="Email"
+            type="email"
+            required
+            maxLength={320}
+            autoComplete="email"
+            error={fieldErrors.email}
+            onInput={() =>
+              setFieldErrors((current) => ({ ...current, email: "" }))
+            }
+          />
           <Field
             name="password"
             label="Mật khẩu"
             type="password"
             minLength={mode === "register" ? 12 : undefined}
+            maxLength={128}
+            autoComplete={
+              mode === "register" ? "new-password" : "current-password"
+            }
+            error={fieldErrors.password}
+            onInput={() =>
+              setFieldErrors((current) => ({ ...current, password: "" }))
+            }
             required
           />
           <button

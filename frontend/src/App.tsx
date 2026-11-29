@@ -4,6 +4,8 @@ import { LogOut } from "lucide-react";
 import { api, ApiError, type Account } from "./services/api";
 import { AccessGate, Brand, NotFound } from "./components/common";
 import { AssistantWidget } from "./components/AssistantWidget";
+import { ToastHost } from "./components/ToastHost";
+import { toast } from "./components/toast";
 import { Landing } from "./pages/landing";
 import { Discovery } from "./pages/discovery";
 import { RoomDetail } from "./pages/roomDetail";
@@ -122,6 +124,7 @@ function Layout({
         </Routes>
       </main>
       <AssistantWidget />
+      <ToastHost />
       <footer className="mt-16 border-t border-orange-100 bg-espresso-dark px-4 py-8 text-center text-sm text-orange-100">
         <Brand inverted />
         <p className="mt-3">Tìm trọ rõ ràng, sống ở Hòa Lạc dễ dàng.</p>
@@ -161,9 +164,17 @@ function App() {
     };
   }, []);
   const logout = async () => {
-    await api.logout();
-    setAccount(null);
-    window.location.assign("/");
+    try {
+      await api.logout();
+      setAccount(null);
+      window.location.assign("/");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Không thể đăng xuất. Hãy thử lại.",
+      );
+    }
   };
   return (
     <BrowserRouter>

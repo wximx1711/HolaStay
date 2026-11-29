@@ -107,7 +107,7 @@ export function AdminMoving() {
   };
 
   return (
-    <section className="mt-12">
+    <section id="moving-management" className="mt-12 scroll-mt-24">
       <h2 className="text-2xl font-bold">Dịch vụ chuyển trọ</h2>
       <p className="mt-2 text-sm text-espresso-muted">
         Giá gói được lưu trong database; đơn đã đặt giữ nguyên giá tại thời điểm
