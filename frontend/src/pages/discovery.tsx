@@ -1,8 +1,8 @@
-import { label, message, money } from "../utils/format";
+import { label, message } from "../utils/format";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, Building2, MapPin, SlidersHorizontal } from "lucide-react";
-import { api, mediaUrl, type PublicRoom } from "../services/api";
+import { catalog, cover, rent, type CatalogRoom } from "../services/catalog";
 import { Empty, ErrorBox } from "../components/common";
 
 const RoomMap = lazy(() =>
@@ -11,7 +11,7 @@ const RoomMap = lazy(() =>
   })),
 );
 
-export function RoomCard({ room }: { room: PublicRoom }) {
+export function RoomCard({ room }: { room: CatalogRoom }) {
   return (
     <Link
       to={`/rooms/${room.id}`}
@@ -19,7 +19,7 @@ export function RoomCard({ room }: { room: PublicRoom }) {
     >
       {room.imageIds.length ? (
         <img
-          src={mediaUrl(room.imageIds[0])}
+          src={cover(room)}
           alt={`Ảnh ${room.title}`}
           className="h-52 w-full object-cover"
           loading="lazy"
@@ -40,9 +40,9 @@ export function RoomCard({ room }: { room: PublicRoom }) {
           >
             {label(room.occupancyStatus)}
           </span>
-          {room.verificationStatus === "VERIFIED" && (
+          {["VERIFIED", "DATA_VERIFIED"].includes(room.verificationStatus) && (
             <span className="rounded-full bg-orange-100 px-3 py-1 text-terracotta">
-              Đã xác minh
+              {label(room.verificationStatus)}
             </span>
           )}
         </div>
@@ -51,15 +51,15 @@ export function RoomCard({ room }: { room: PublicRoom }) {
         </h3>
         <p className="mt-2 flex items-center gap-1 text-sm text-espresso-muted">
           <MapPin size={15} />
-          {room.area} · {room.address}
+          {room.area}
+          {room.address && " · " + room.address}
         </p>
         <div className="mt-5 flex items-end justify-between border-t border-orange-100 pt-4">
           <div>
-            <strong className="text-xl text-terracotta">
-              {money(room.rentVnd)}
-            </strong>
+            <strong className="text-xl text-terracotta">{rent(room)}</strong>
             <span className="block text-xs text-espresso-muted">
-              / tháng · {room.sizeM2} m²
+              / tháng {room.sizeM2 != null && " · " + room.sizeM2 + " m²"} ·{" "}
+              {room.imageIds.length} ảnh
             </span>
           </div>
           <ArrowRight size={20} className="text-terracotta" />
@@ -71,28 +71,39 @@ export function RoomCard({ room }: { room: PublicRoom }) {
 
 export function Discovery() {
   const [params, setParams] = useSearchParams();
-  const [rooms, setRooms] = useState<PublicRoom[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
+  const [results, setResults] = useState<Awaited<ReturnType<typeof catalog>>>();
+  const total = results?.content.length ?? 0;
+  const totalPages = Math.ceil(total / 12);
+  const page = Math.min(
+    Math.max(0, totalPages - 1),
+    Math.max(0, Math.trunc(Number(params.get("page"))) || 0),
+  );
+  const rooms = results?.content.slice(page * 12, page * 12 + 12) ?? [];
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [showMap, setShowMap] = useState(false);
-  const [compared, setCompared] = useState<PublicRoom[]>([]);
+  const [compared, setCompared] = useState<CatalogRoom[]>([]);
   const [keyword, setKeyword] = useState(params.get("keyword") || "");
   const [area, setArea] = useState(params.get("area") || "");
   const [minRent, setMinRent] = useState(params.get("minRent") || "");
   const [maxRent, setMaxRent] = useState(params.get("maxRent") || "");
   const [filterError, setFilterError] = useState("");
   const query = params.toString();
+  const filters = new URLSearchParams(query);
+  filters.delete("page");
+  const search = filters.toString();
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const channel = new BroadcastChannel("holastay-map");
+    channel.onmessage = () => setVersion((v) => v + 1);
+    return () => channel.close();
+  }, []);
   useEffect(() => {
     let active = true;
-    api
-      .rooms(new URLSearchParams(query))
+    catalog(search)
       .then((data) => {
         if (active) {
-          setRooms(data.content);
-          setTotal(data.page.totalElements);
-          setTotalPages(data.page.totalPages);
+          setResults(data);
           setError("");
         }
       })
@@ -105,15 +116,16 @@ export function Discovery() {
     return () => {
       active = false;
     };
-  }, [query]);
+  }, [search, version]);
   const update = (key: string, value: string) => {
     const next = new URLSearchParams(params);
     if (value) next.set(key, value);
     else next.delete(key);
     if (key !== "page") next.delete("page");
     if (next.toString() === query) return;
-    setLoading(true);
+    if (key !== "page") setLoading(true);
     setParams(next);
+    if (key === "page") window.scrollTo(0, 0);
   };
   const applyFilters = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -134,10 +146,10 @@ export function Discovery() {
     }
     next.delete("page");
     if (next.toString() === query) return;
-    setLoading(true);
+    if (next.toString() !== search) setLoading(true);
     setParams(next);
   };
-  const toggleCompare = (room: PublicRoom) => {
+  const toggleCompare = (room: CatalogRoom) => {
     setCompared((current) =>
       current.some((item) => item.id === room.id)
         ? current.filter((item) => item.id !== room.id)
@@ -271,7 +283,9 @@ export function Discovery() {
       </button>
       {showMap && !error && (
         <Suspense fallback={<p role="status">Đang tải bản đồ...</p>}>
-          <RoomMap rooms={rooms} />
+          {results && (
+            <RoomMap rooms={results.managed} references={results.references} />
+          )}
         </Suspense>
       )}
       {compared.length > 0 && (
@@ -313,8 +327,10 @@ export function Discovery() {
                       {room.title}
                     </Link>
                   </td>
-                  <td className="p-2">{money(room.rentVnd)}</td>
-                  <td className="p-2">{room.sizeM2} m²</td>
+                  <td className="p-2">{rent(room)}</td>
+                  <td className="p-2">
+                    {room.sizeM2 != null ? room.sizeM2 + " m²" : "—"}
+                  </td>
                   <td className="p-2">{label(room.occupancyStatus)}</td>
                   <td className="p-2">{label(room.verificationStatus)}</td>
                   <td className="p-2">
@@ -367,24 +383,18 @@ export function Discovery() {
             </div>
             <div className="mt-8 flex justify-center gap-3">
               <button
-                disabled={
-                  !params.has("page") || Number(params.get("page")) === 0
-                }
-                onClick={() =>
-                  update(
-                    "page",
-                    String(Math.max(0, Number(params.get("page")) - 1)),
-                  )
-                }
+                disabled={page === 0}
+                onClick={() => update("page", String(Math.max(0, page - 1)))}
                 className="rounded-lg border px-4 py-2 disabled:opacity-40"
               >
                 Trang trước
               </button>
+              <span className="self-center">
+                {page + 1}/{totalPages}
+              </span>
               <button
-                disabled={Number(params.get("page") || 0) + 1 >= totalPages}
-                onClick={() =>
-                  update("page", String(Number(params.get("page") || 0) + 1))
-                }
+                disabled={page + 1 >= totalPages}
+                onClick={() => update("page", String(page + 1))}
                 className="rounded-lg border px-4 py-2 disabled:opacity-40"
               >
                 Trang sau

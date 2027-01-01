@@ -12,7 +12,21 @@ import {
 import { ErrorBox } from "../components/common";
 import { toast } from "../components/toast";
 
+import { lazy, Suspense } from "react";
+const ReferenceDetail = lazy(() =>
+  import("./referenceDetail").then((m) => ({ default: m.ReferenceDetail })),
+);
 export function RoomDetail() {
+  const { id } = useParams();
+  return id?.startsWith("ref-") ? (
+    <Suspense fallback={<p role="status">Đang tải…</p>}>
+      <ReferenceDetail key={id} id={id.slice(4)} />
+    </Suspense>
+  ) : (
+    <ManagedDetail key={id} />
+  );
+}
+function ManagedDetail() {
   const { id } = useParams();
   const [room, setRoom] = useState<PublicRoom | null>(null);
   const [error, setError] = useState("");

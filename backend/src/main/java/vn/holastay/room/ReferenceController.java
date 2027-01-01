@@ -21,6 +21,7 @@ public class ReferenceController {
 
   @PostMapping("/api/v1/admin/references/{id}/photos")
   @ResponseStatus(HttpStatus.NO_CONTENT)
+  @org.springframework.transaction.annotation.Transactional
   public void upload(@PathVariable long id, @RequestParam MultipartFile file)
       throws java.io.IOException {
     if (file.isEmpty() || file.getSize() > 5242880)
@@ -28,6 +29,7 @@ public class ReferenceController {
     byte[] bytes = file.getBytes();
     String mime = MediaService.detectType(bytes);
     if (mime == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+    jdbc.update("UPDATE external_listings SET data_verified=false WHERE id=?", id);
     if (jdbc.update(
             "INSERT INTO external_photos(listing_id,original_url,position,mime,content) SELECT id,?,1000,?,? FROM external_listings WHERE id=?",
             "local:" + java.util.UUID.randomUUID(),
@@ -50,15 +52,27 @@ public class ReferenceController {
       Integer bedrooms,
       Integer bathrooms,
       Boolean available,
+      boolean dataVerified,
       Long[] photos) {}
 
   @GetMapping("/api/v1/rooms/references")
   public List<Reference> references() {
+    return findReferences(null);
+  }
+
+  @GetMapping("/api/v1/rooms/references/{id}")
+  public Reference detail(@PathVariable long id) {
+    return findReferences(id).stream()
+        .findFirst()
+        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+  }
+
+  private List<Reference> findReferences(Long id) {
     return jdbc.query(
         """
       SELECT l.*, ARRAY(SELECT p.id FROM external_photos p WHERE p.listing_id=l.id ORDER BY position,id) AS photos
       FROM external_listings l WHERE name IS NOT NULL AND latitude BETWEEN 20.975 AND 21.06
-      AND longitude BETWEEN 105.47 AND 105.565 ORDER BY name,id
+      AND longitude BETWEEN 105.47 AND 105.565 AND (CAST(? AS bigint) IS NULL OR l.id=?) ORDER BY imported_at DESC,id
       """,
         (rs, n) ->
             new Reference(
@@ -74,7 +88,10 @@ public class ReferenceController {
                 rs.getObject("bedrooms", Integer.class),
                 rs.getObject("bathrooms", Integer.class),
                 rs.getObject("listed_available", Boolean.class),
-                (Long[]) rs.getArray("photos").getArray()));
+                rs.getBoolean("data_verified"),
+                (Long[]) rs.getArray("photos").getArray()),
+        id,
+        id);
   }
 
   @GetMapping("/api/v1/rooms/references/photos/{id}")
@@ -119,7 +136,7 @@ public class ReferenceController {
           e.price(),
           e.maxPrice());
     } else if (jdbc.update(
-            "UPDATE external_listings SET name=?,category=?,amenities=?,latitude=?,longitude=?,min_price=?,max_price=?,edited=true WHERE id=?",
+            "UPDATE external_listings SET name=?,category=?,amenities=?,latitude=?,longitude=?,min_price=?,max_price=?,data_verified=false,edited=true WHERE id=?",
             e.name().trim(),
             e.category(),
             e.amenities(),

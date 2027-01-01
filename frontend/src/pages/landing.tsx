@@ -15,7 +15,7 @@ export function Landing() {
   useEffect(() => {
     let active = true;
     api
-      .rooms(new URLSearchParams("availableOnly=true&size=30"))
+      .rooms(new URLSearchParams("size=30"))
       .then((data) => {
         if (active) setRooms(data.content);
       })
@@ -26,8 +26,9 @@ export function Landing() {
       active = false;
     };
   }, []);
-  const hero = rooms?.find((room) => room.imageIds.length);
-  const candidates = (rooms ?? [])
+  const available = rooms?.filter((r) => r.occupancyStatus === "AVAILABLE");
+  const hero = available?.find((room) => room.imageIds.length);
+  const candidates = (available ?? [])
     .filter((room) => room !== hero)
     .sort((a, b) => a.rentVnd - b.rentVnd);
   const areas = new Set([hero?.area]);
@@ -62,7 +63,7 @@ export function Landing() {
             className="finder"
             onSubmit={(e) => {
               e.preventDefault();
-              const q = new URLSearchParams({ availableOnly: "true" });
+              const q = new URLSearchParams();
               new FormData(e.currentTarget).forEach((v, k) => {
                 if (String(v).trim()) q.set(k, String(v).trim());
               });
@@ -152,7 +153,7 @@ export function Landing() {
             </h2>
             <Link
               className="text-sm font-bold text-terracotta"
-              to="/rooms?availableOnly=true&size=30"
+              to="/rooms?availableOnly=true"
             >
               Xem thêm →
             </Link>

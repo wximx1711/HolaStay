@@ -66,18 +66,12 @@ function appendNearby(box: HTMLElement, point: L.LatLng) {
   }
 }
 
-type RefListing = {
-  photos: number[];
-  category: string | null;
-  amenities: string | null;
-  capacity: number | null;
-  maxPrice: number | null;
-
-  name: string;
-  lat: number;
-  lng: number;
-  price: number | null;
-};
+import {
+  type RefListing,
+  referencePhoto,
+  referencePath,
+} from "../services/catalog";
+import { request } from "../services/api";
 const region = { south: 20.975, north: 21.06, west: 105.47, east: 105.565 };
 const center = { lat: 21.019, lng: 105.519 };
 const key = import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY;
@@ -104,7 +98,9 @@ function referencePopup(r: RefListing) {
   const box = node("div", "");
   box.className = "map-card";
   box.append(
-    node("b", r.name),
+    Object.assign(node("a", r.name + " · Xem chi tiết →"), {
+      href: "/rooms/ref-" + r.id,
+    }),
     node(
       "div",
       r.price
@@ -128,7 +124,7 @@ function referencePopup(r: RefListing) {
     next.setAttribute("aria-label", "Ảnh sau");
     function show(i: number) {
       current = (i + r.photos.length) % r.photos.length;
-      img.src = "/api/v1/rooms/references/photos/" + r.photos[current];
+      img.src = referencePhoto(r.photos[current]);
       img.alt = r.name + " · ảnh " + (current + 1);
       counter.textContent = current + 1 + " / " + r.photos.length;
     }
@@ -147,9 +143,16 @@ function referencePopup(r: RefListing) {
   box.append(directions(r.lat, r.lng));
   return box;
 }
-export function RoomMap({ rooms }: { rooms: PublicRoom[] }) {
+export function RoomMap({
+  rooms,
+  references,
+}: {
+  rooms: PublicRoom[];
+  references?: RefListing[];
+}) {
   const [external, setExternal] = useState(true);
-  const [refs, setRefs] = useState<RefListing[]>([]);
+  const [localRefs, setRefs] = useState<RefListing[]>([]);
+  const refs = references ?? localRefs;
   const [failed, setFailed] = useState(false);
   const [category, setCategory] = useState("");
   const [fallback, setFallback] = useState(false);
@@ -160,20 +163,16 @@ export function RoomMap({ rooms }: { rooms: PublicRoom[] }) {
     return () => channel.close();
   }, []);
   useEffect(() => {
-    if (!external) return;
+    if (!external || references) return;
     const controller = new AbortController();
 
-    fetch("/api/v1/rooms/references", { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) throw Error();
-        return res.json();
-      })
+    request<RefListing[]>(referencePath, { signal: controller.signal })
       .then(setRefs)
       .catch(() => {
         if (!controller.signal.aborted) setFailed(true);
       });
     return () => controller.abort();
-  }, [external, version]);
+  }, [external, version, references]);
   const container = useRef<HTMLDivElement>(null);
   const reset = useRef(() => {});
   useEffect(() => {
@@ -236,6 +235,7 @@ export function RoomMap({ rooms }: { rooms: PublicRoom[] }) {
             title: string,
             symbol: string,
             popup: () => HTMLElement,
+            href?: string,
           ) {
             const pin = node("span", symbol);
             pin.className = "google-pin";
@@ -247,6 +247,7 @@ export function RoomMap({ rooms }: { rooms: PublicRoom[] }) {
             });
             markers.push(marker);
             marker.addListener("click", () => {
+              if (href) return window.location.assign(href);
               info.setContent(popup());
               info.open({ map, anchor: marker });
             });
@@ -255,8 +256,12 @@ export function RoomMap({ rooms }: { rooms: PublicRoom[] }) {
           for (const group of groups.values()) {
             const first = group[0];
             const position = { lat: first.latitude!, lng: first.longitude! };
-            const pin = add(position, first.title, "", () =>
-              card(group, L.latLng(position)),
+            const pin = add(
+              position,
+              first.title,
+              "",
+              () => card(group, L.latLng(position)),
+              group.length === 1 ? "/rooms/" + first.id : undefined,
             );
             const update = () => {
               pin.textContent =
@@ -274,7 +279,14 @@ export function RoomMap({ rooms }: { rooms: PublicRoom[] }) {
               return box;
             });
           if (external)
-            for (const r of pins) add(r, r.name, "◆", () => popup(r));
+            for (const r of pins)
+              add(
+                r,
+                r.name,
+                "◆",
+                () => popup(r),
+                r.items.length === 1 ? "/rooms/ref-" + r.id : undefined,
+              );
           reset.current = () => {
             map.setCenter(center);
             map.setZoom(14);
@@ -296,7 +308,7 @@ export function RoomMap({ rooms }: { rooms: PublicRoom[] }) {
     }
     const map = L.map(host, {
       scrollWheelZoom: false,
-      minZoom: 13,
+      minZoom: 11,
       maxBounds: [
         [region.south, region.west],
         [region.north, region.east],
@@ -308,19 +320,54 @@ export function RoomMap({ rooms }: { rooms: PublicRoom[] }) {
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(map);
+    const bounds = L.latLngBounds([]);
     if (external)
-      for (const r of pins)
-        L.circleMarker(r, {
-          radius: 6,
+      for (const r of pins) {
+        bounds.extend([r.lat, r.lng]);
+        const marker = L.circleMarker(r, {
+          radius: r.items.length > 1 ? 10 : 7,
           color: "#fff",
           weight: 1,
           fillColor: "#226060",
           fillOpacity: 1,
         })
-          .bindTooltip(node("span", r.name))
-          .bindPopup(() => popup(r))
+          .bindTooltip(
+            node(
+              "span",
+              r.items.length > 1
+                ? r.items.length + " phòng · Chọn để xem"
+                : r.name,
+            ),
+          )
           .addTo(map);
-    const bounds = L.latLngBounds([]);
+        const element = marker.getElement();
+        if (element) {
+          element.setAttribute("tabindex", "0");
+          element.setAttribute("role", "button");
+          element.setAttribute(
+            "aria-label",
+            r.items.length > 1
+              ? r.items.length + " phòng tại " + r.name
+              : r.name,
+          );
+          element.setAttribute("data-listing", String(r.id));
+          element.addEventListener("keydown", (e) => {
+            if (
+              e instanceof KeyboardEvent &&
+              (e.key === "Enter" || e.key === " ")
+            ) {
+              e.preventDefault();
+              marker.fire("click", { latlng: marker.getLatLng() });
+            }
+          });
+        }
+        if (r.items.length === 1)
+          marker.on("click", () =>
+            window.location.assign("/rooms/ref-" + r.id),
+          );
+        else marker.bindPopup(() => popup(r));
+      }
+
     const attractions = L.layerGroup().addTo(map);
     for (const p of visible) {
       const link = node("a", p.name + " ↗");
@@ -378,11 +425,14 @@ export function RoomMap({ rooms }: { rooms: PublicRoom[] }) {
         title: first.area + " · " + group.length + " phòng",
         icon: icon(),
       }).addTo(map);
-      marker.bindPopup(() => card(group, point), {
-        minWidth: 244,
-        maxWidth: 270,
-        offset: [0, -30],
-      });
+      if (group.length === 1)
+        marker.on("click", () => window.location.assign("/rooms/" + first.id));
+      else
+        marker.bindPopup(() => card(group, point), {
+          minWidth: 244,
+          maxWidth: 270,
+          offset: [0, -30],
+        });
       map.on("zoomend", () => marker.setIcon(icon()));
     }
     reset.current = () => {
@@ -435,17 +485,17 @@ export function RoomMap({ rooms }: { rooms: PublicRoom[] }) {
               setExternal(e.target.checked);
             }}
           />
-          Tin tham khảo {external && "(" + refs.length + ")"}
+          Phòng theo khu vực {external && "(" + refs.length + ")"}
         </label>
         {failed && external && (
-          <span role="alert">Không tải được tin tham khảo</span>
+          <span role="alert">Không tải được phòng theo khu vực</span>
         )}
       </div>
       <div ref={container} className="map-surface" />
       <p className="p-4 text-xs leading-5">
         Hiển thị phòng có tọa độ trong kết quả đang xem. Vị trí phòng mẫu chỉ
         mang tính minh họa. Khoảng cách ước tính theo đường thẳng. Tiện ích ©
-        OpenStreetMap. Tin tham khảo chưa được HolaStay xác minh.
+        OpenStreetMap. Nhấn vào ghim để xem phòng.
       </p>
     </section>
   );

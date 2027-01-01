@@ -1,6 +1,8 @@
 export const money = (value: number) =>
   new Intl.NumberFormat("vi-VN").format(value) + " ₫";
 const statusLabel: Record<string, string> = {
+  UNKNOWN: "Chưa rõ tình trạng",
+  DATA_VERIFIED: "Đã xác minh thông tin",
   AVAILABLE: "Còn phòng",
   RESERVED: "Đã đặt chỗ",
   OCCUPIED: "Đã thuê",
