@@ -72,6 +72,31 @@ import {
   referencePath,
 } from "../services/catalog";
 import { request } from "../services/api";
+const recreation = new Set([
+  "Cà phê & trà",
+  "Giải trí",
+  "Nghỉ dưỡng",
+  "Công viên & hồ",
+  "Thể thao",
+  "Văn hóa",
+]);
+function filterPlaces(category: string) {
+  return places.filter((p) =>
+    category === "fun"
+      ? recreation.has(p.kind)
+      : !category || p.kind === category,
+  );
+}
+function placePopup(p: (typeof places)[number]) {
+  const box = node("div", "");
+  box.className = "map-card";
+  box.append(
+    node("b", p.icon + " " + p.name),
+    node("div", p.kind),
+    directions(p.lat, p.lng),
+  );
+  return box;
+}
 const region = { south: 20.975, north: 21.06, west: 105.47, east: 105.565 };
 const center = { lat: 21.019, lng: 105.519 };
 const key = import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY;
@@ -154,6 +179,7 @@ export function RoomMap({
   const [localRefs, setRefs] = useState<RefListing[]>([]);
   const refs = references ?? localRefs;
   const [failed, setFailed] = useState(false);
+  const focusPlace = useRef<(p: (typeof places)[number]) => void>(() => {});
   const [category, setCategory] = useState("");
   const [fallback, setFallback] = useState(false);
   const [version, setVersion] = useState(0);
@@ -212,7 +238,7 @@ export function RoomMap({
       appendNearby(list, L.latLng(pin.lat, pin.lng));
       return list;
     }
-    const visible = places.filter((p) => !category || category === p.kind);
+    const visible = filterPlaces(category);
     const host = container.current;
     if (key && !fallback) {
       let active = true;
@@ -272,12 +298,19 @@ export function RoomMap({
             update();
             map.addListener("zoom_changed", update);
           }
+          focusPlace.current = (p) => {
+            const position = { lat: p.lat, lng: p.lng };
+            map.setZoom(17);
+            map.panTo(position);
+            info.close();
+            info.setContent(placePopup(p));
+            info.setPosition(position);
+            info.open({ map });
+          };
           for (const p of visible)
-            add(p, p.name, p.icon, () => {
-              const box = node("div", p.name);
-              box.append(directions(p.lat, p.lng));
-              return box;
-            });
+            add({ lat: p.lat, lng: p.lng }, p.name, p.icon, () =>
+              placePopup(p),
+            );
           if (external)
             for (const r of pins)
               add(
@@ -369,15 +402,16 @@ export function RoomMap({
       }
 
     const attractions = L.layerGroup().addTo(map);
+    focusPlace.current = (p) => {
+      const point = L.latLng(p.lat, p.lng);
+      if (!map.hasLayer(attractions)) attractions.addTo(map);
+      map.setView(point, 17, { animate: false });
+      L.popup().setLatLng(point).setContent(placePopup(p)).openOn(map);
+    };
     for (const p of visible) {
-      const link = node("a", p.name + " ↗");
-      link.href = directions(p.lat, p.lng).href;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.className = "place-link";
       L.marker([p.lat, p.lng], {
         title: p.name,
-        zIndexOffset: -500,
+        zIndexOffset: category ? 1000 : -500,
         icon: L.divIcon({
           className: "poi-pin",
           html: p.icon,
@@ -385,7 +419,7 @@ export function RoomMap({
         }),
       })
         .bindTooltip(p.name)
-        .bindPopup(link)
+        .bindPopup(() => placePopup(p))
         .addTo(attractions);
     }
     L.control
@@ -472,9 +506,32 @@ export function RoomMap({
           onChange={(e) => setCategory(e.target.value)}
         >
           <option value="">Tất cả tiện ích</option>
+          <option value="fun">Vui chơi & thư giãn</option>
           {[...new Set(places.map((p) => p.kind))].map((k) => (
             <option key={k}>{k}</option>
           ))}
+        </select>
+        <select
+          aria-label="Đến địa điểm"
+          className="min-w-0 max-w-full rounded-lg border p-2"
+          value=""
+          onChange={(e) => {
+            const p = places.find(
+              (item) => String(places.indexOf(item)) === e.target.value,
+            );
+            if (p) focusPlace.current(p);
+          }}
+        >
+          <option value="">
+            Đến địa điểm ({filterPlaces(category).length})
+          </option>
+          {filterPlaces(category)
+            .sort((a, b) => a.name.localeCompare(b.name, "vi"))
+            .map((p) => (
+              <option key={places.indexOf(p)} value={places.indexOf(p)}>
+                {p.icon} {p.name}
+              </option>
+            ))}
         </select>
         <label className="flex items-center gap-2">
           <input
@@ -494,8 +551,10 @@ export function RoomMap({
       <div ref={container} className="map-surface" />
       <p className="p-4 text-xs leading-5">
         Hiển thị phòng có tọa độ trong kết quả đang xem. Vị trí phòng mẫu chỉ
-        mang tính minh họa. Khoảng cách ước tính theo đường thẳng. Tiện ích ©
-        OpenStreetMap. Nhấn vào ghim để xem phòng.
+        mang tính minh họa. Khoảng cách ước tính theo đường thẳng. Nguồn địa
+        điểm © OpenStreetMap và Đi Câu Cá. Một số sân, hồ bơi và thư viện thuộc
+        khuôn viên riêng, hãy kiểm tra quyền vào trước khi đến. Nhấn vào ghim để
+        xem phòng.
       </p>
     </section>
   );

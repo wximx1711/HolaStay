@@ -110,5 +110,173 @@
     "kind": "Trường học",
     "icon": "🎓",
     "source": "https://www.openstreetmap.org/way/1147594076"
+  },
+  {
+    "name": "Zing Tea",
+    "lat": 21.017133,
+    "lng": 105.552357,
+    "kind": "Cà phê & trà",
+    "icon": "☕",
+    "source": "https://www.openstreetmap.org/node/7919363000"
+  },
+  {
+    "name": "Đình Mục Uyên",
+    "lat": 21.017029,
+    "lng": 105.544673,
+    "kind": "Văn hóa",
+    "icon": "🏛️",
+    "source": "https://www.openstreetmap.org/node/9821463689"
+  },
+  {
+    "name": "Helios",
+    "lat": 21.019387,
+    "lng": 105.550022,
+    "kind": "Giải trí",
+    "icon": "🎱",
+    "source": "https://www.openstreetmap.org/node/10678143902"
+  },
+  {
+    "name": "Phê đây",
+    "lat": 21.017721,
+    "lng": 105.552151,
+    "kind": "Cà phê & trà",
+    "icon": "☕",
+    "source": "https://www.openstreetmap.org/node/12756565873"
+  },
+  {
+    "name": "Sân bóng đá gần Helios",
+    "lat": 21.020596,
+    "lng": 105.550643,
+    "kind": "Thể thao",
+    "icon": "⚽",
+    "source": "https://www.openstreetmap.org/way/848753693"
+  },
+  {
+    "name": "Công viên Khởi nghiệp",
+    "lat": 21.012231,
+    "lng": 105.53754,
+    "kind": "Công viên & hồ",
+    "icon": "🌳",
+    "source": "https://www.openstreetmap.org/way/1159101822"
+  },
+  {
+    "name": "Thư viện ĐH FPT",
+    "lat": 21.014784,
+    "lng": 105.525465,
+    "kind": "Văn hóa",
+    "icon": "📚",
+    "source": "https://www.openstreetmap.org/node/10678163534"
+  },
+  {
+    "name": "CAM Cafe & Kitchen",
+    "lat": 21.01289,
+    "lng": 105.517441,
+    "kind": "Cà phê & trà",
+    "icon": "☕",
+    "source": "https://www.openstreetmap.org/node/14325057001"
+  },
+  {
+    "name": "Asean Resort & Spa",
+    "lat": 21.032135,
+    "lng": 105.513809,
+    "kind": "Nghỉ dưỡng",
+    "icon": "🌴",
+    "source": "https://www.openstreetmap.org/way/500731229"
+  },
+  {
+    "name": "Sân bóng đá khu ĐH FPT",
+    "lat": 21.012528,
+    "lng": 105.52612,
+    "kind": "Thể thao",
+    "icon": "⚽",
+    "source": "https://www.openstreetmap.org/way/544568432"
+  },
+  {
+    "name": "Fsoft Swimming Pool",
+    "lat": 21.009045,
+    "lng": 105.53493,
+    "kind": "Thể thao",
+    "icon": "🏊",
+    "source": "https://www.openstreetmap.org/way/866519567"
+  },
+  {
+    "name": "F-ville Football Field",
+    "lat": 21.009294,
+    "lng": 105.535986,
+    "kind": "Thể thao",
+    "icon": "⚽",
+    "source": "https://www.openstreetmap.org/way/866519703"
+  },
+  {
+    "name": "Sân tennis gần F-Ville",
+    "lat": 21.007998,
+    "lng": 105.531784,
+    "kind": "Thể thao",
+    "icon": "🎾",
+    "source": "https://www.openstreetmap.org/way/1159101819"
+  },
+  {
+    "name": "Sân bóng rổ khu ĐH FPT",
+    "lat": 21.013295,
+    "lng": 105.527771,
+    "kind": "Thể thao",
+    "icon": "🏀",
+    "source": "https://www.openstreetmap.org/way/1198407538"
+  },
+  {
+    "name": "Sân bóng chuyền khu ĐH FPT",
+    "lat": 21.013426,
+    "lng": 105.528034,
+    "kind": "Thể thao",
+    "icon": "🏐",
+    "source": "https://www.openstreetmap.org/way/1198407540"
+  },
+  {
+    "name": "Son Tay",
+    "lat": 21.049176,
+    "lng": 105.504621,
+    "kind": "Cà phê & trà",
+    "icon": "☕",
+    "source": "https://www.openstreetmap.org/node/4747792522"
+  },
+  {
+    "name": "Wisteria EME",
+    "lat": 20.988359,
+    "lng": 105.551417,
+    "kind": "Cà phê & trà",
+    "icon": "☕",
+    "source": "https://www.openstreetmap.org/node/11299067890"
+  },
+  {
+    "name": "Twitter Beans Coffee",
+    "lat": 21.000536,
+    "lng": 105.537383,
+    "kind": "Cà phê & trà",
+    "icon": "☕",
+    "source": "https://www.openstreetmap.org/way/866521399"
+  },
+  {
+    "name": "Trung tâm Thể thao Viettel",
+    "lat": 20.987898,
+    "lng": 105.52015,
+    "kind": "Thể thao",
+    "icon": "🏟️",
+    "source": "https://www.openstreetmap.org/way/939272973"
+  },
+  {
+    "name": "Hồ Tân Xã",
+    "lat": 21.020713,
+    "lng": 105.538095,
+    "kind": "Công viên & hồ",
+    "icon": "🌅",
+    "source": "https://dicauca.com/diem-cau/ho-cau-dai-tan-xa-hoa-lac-thach-that-ha-noi/"
+  },
+  {
+    "name": "Hồ Câu Đài Tân Xã",
+    "lat": 21.015399,
+    "lng": 105.546795,
+    "kind": "Công viên & hồ",
+    "icon": "🎣",
+    "source": "https://dicauca.com/diem-cau/ho-cau-dai-tan-xa-hoa-lac-thach-that-ha-noi/"
   }
 ]
