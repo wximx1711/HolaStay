@@ -51,7 +51,9 @@ public class AuthController {
   }
 
   public record RegisterRequest(
-      @NotBlank @Email String email,
+      @NotBlank @Size(max = 320) @Pattern(
+              regexp = "(?:[A-Za-z0-9_.-]{3,40}|[A-Za-z0-9_.+%-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})")
+          String email,
       @NotBlank @Size(min = 12, max = 128) String password,
       @NotBlank @Size(max = 120) String displayName) {}
 
@@ -81,7 +83,7 @@ public class AuthController {
   @ResponseStatus(HttpStatus.ACCEPTED)
   public Accepted register(@Valid @RequestBody RegisterRequest request) {
     authFlow.register(request.email(), request.password(), request.displayName());
-    return new Accepted("If the request is eligible, a verification code has been sent");
+    return new Accepted("Registration request received");
   }
 
   @PostMapping("/verify-email/resend")

@@ -147,7 +147,7 @@ public class MediaService {
     return room;
   }
 
-  private String detectType(byte[] bytes) {
+  public static String detectType(byte[] bytes) {
     if (bytes.length >= 3
         && (bytes[0] & 0xff) == 0xff
         && (bytes[1] & 0xff) == 0xd8

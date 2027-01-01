@@ -26,6 +26,13 @@ public class PublicViewingController {
 
   private final ViewingService service;
 
+  public record Lookup(@NotNull UUID id, @NotBlank @Email @Size(max = 320) String email) {}
+
+  @PostMapping("/viewing-status")
+  public ViewingService.GuestStatus lookup(@Valid @RequestBody Lookup request) {
+    return service.lookup(request.id(), request.email());
+  }
+
   public PublicViewingController(ViewingService service) {
     this.service = service;
   }

@@ -1,4 +1,4 @@
-﻿# HolaStay
+# HolaStay
 
 Website tìm phòng trọ tại Hòa Lạc. Mã nguồn gồm React/Vite ở `frontend/`, Spring Boot ở `backend/` và PostgreSQL do Flyway quản lý. Nhánh phát triển: `MinhHT`.
 
@@ -16,7 +16,7 @@ Trong PowerShell tại thư mục gốc:
 .\scripts\setup-local-db.ps1
 ```
 
-Script setup hỏi mật khẩu quản trị qua terminal ẩn và chỉ chạy lần đầu trên PostgreSQL mới; nó tạo mật khẩu ứng dụng ngẫu nhiên trong `.env`. Để bật seed, đặt `DEV_SEED_ENABLED=true`, `DEV_SEED_PASSWORD` ít nhất 12 ký tự, `SPRING_PROFILES_ACTIVE=dev` trong `.env`. Đặt `ADMIN_BOOTSTRAP_EMAIL` và mật khẩu Admin ít nhất 16 ký tự cho lần chạy đầu. Seed tạo 4 Chủ trọ minh họa, 4 khu trọ, 24 phòng và 24 bản ghi ảnh phòng; chạy lại không nhân đôi dữ liệu. Ảnh trong `database/dev-assets/` là ảnh tạo riêng cho demo, không phải ảnh phòng thật và không được đưa vào frontend hay artifact triển khai. Tài khoản Chủ trọ là `landlord1@holastay.example.invalid` đến `landlord4@holastay.example.invalid`, cùng mật khẩu local trong `DEV_SEED_PASSWORD`. Admin dùng email/mật khẩu local trong `.env`. Không commit `.env`.
+Script setup hỏi mật khẩu quản trị qua terminal ẩn và chỉ chạy lần đầu trên PostgreSQL mới; nó tạo mật khẩu ứng dụng ngẫu nhiên trong `.env`. Để bật seed, đặt `DEV_SEED_ENABLED=true`, `DEV_SEED_PASSWORD` ít nhất 12 ký tự, `SPRING_PROFILES_ACTIVE=dev` trong `.env`. Đặt `ADMIN_BOOTSTRAP_EMAIL` và mật khẩu Admin ít nhất 16 ký tự cho lần chạy đầu. Seed tạo 4 Chủ trọ minh họa, 4 khu trọ, 24 phòng và 24 bản ghi ảnh phòng; chạy lại không nhân đôi dữ liệu. Ảnh trong `database/dev-assets/` là ảnh tạo riêng cho demo, không phải ảnh phòng thật và không được đưa vào frontend hay artifact triển khai. Tài khoản Chủ trọ dùng tên `landlord1` đến `landlord4` với tên miền trong `DEV_LANDLORD_DOMAIN` (mặc định `holastay.example.invalid`), cùng mật khẩu local trong `DEV_SEED_PASSWORD`. Admin dùng email/mật khẩu local trong `.env`. Không commit `.env`.
 
 Chủ trọ tải ít nhất một ảnh phòng trước khi gửi duyệt. Ảnh tối đa 5 MB, định dạng JPEG, PNG hoặc WebP; mỗi phòng tối đa 8 ảnh. Ảnh bản nháp chỉ Chủ trọ sở hữu và Admin xem được, ảnh phòng đã duyệt mới công khai.
 
@@ -79,3 +79,20 @@ cd backend
 ```
 
 `npm run format` và `mvnw.cmd spotless:apply` tự format. Xem [tiến độ](docs/PROGRESS.md), [kiểm thử](docs/TESTING.md) và [kiến trúc](docs/ARCHITECTURE.md) để biết giới hạn còn lại. Không dùng dữ liệu cá nhân hoặc tài liệu nội bộ làm seed.
+
+## Đăng nhập và khôi phục mật khẩu
+
+Gmail cần OTP để đăng ký và khôi phục. Tên đăng nhập thường hoặc email khác không nhận thư. Đổi mật khẩu tại /account cần mật khẩu hiện tại.
+
+Local dùng Mailpit tại http://127.0.0.1:8025. Để gửi thật, thay các biến tương ứng trong .env, mỗi biến một lần, rồi khởi động lại backend. Dùng [mật khẩu ứng dụng Google](https://support.google.com/accounts/answer/185833). Không chạy kịch bản Mailpit khi dùng SMTP thật.
+
+~~~dotenv
+MAIL_ENABLED=true
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_SMTP_AUTH=true
+MAIL_STARTTLS=true
+MAIL_USERNAME=<Gmail gửi thư>
+MAIL_FROM=<cùng Gmail gửi thư>
+MAIL_PASSWORD=<mật khẩu ứng dụng>
+~~~

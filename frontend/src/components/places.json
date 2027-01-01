@@ -1,0 +1,114 @@
+[
+  {
+    "name": "Cửa Hàng Bún Bẩy Cường",
+    "lat": 21.0296472,
+    "lng": 105.5173704,
+    "kind": "Quán ăn",
+    "icon": "🍜",
+    "source": "https://www.openstreetmap.org/node/9377994036"
+  },
+  {
+    "name": "Chợ Hòa Lạc",
+    "lat": 21.02722,
+    "lng": 105.5188858,
+    "kind": "Mua sắm",
+    "icon": "🛒",
+    "source": "https://www.openstreetmap.org/node/9844633824"
+  },
+  {
+    "name": "Trường Trung học phổ thông FPT",
+    "lat": 21.0133844,
+    "lng": 105.5234537,
+    "kind": "Trường học",
+    "icon": "🎓",
+    "source": "https://www.openstreetmap.org/node/10678143866"
+  },
+  {
+    "name": "Bún bò Huế – Cơm rang Đức Duy",
+    "lat": 21.0017358,
+    "lng": 105.521583,
+    "kind": "Quán ăn",
+    "icon": "🍜",
+    "source": "https://www.openstreetmap.org/node/10731139483"
+  },
+  {
+    "name": "Petrolimex",
+    "lat": 21.0116348,
+    "lng": 105.5184536,
+    "kind": "Cây xăng",
+    "icon": "⛽",
+    "source": "https://www.openstreetmap.org/node/11101923125"
+  },
+  {
+    "name": "Cửa hàng tạp hóa Cảnh Quang",
+    "lat": 21.0268571,
+    "lng": 105.5209302,
+    "kind": "Tạp hóa",
+    "icon": "🛒",
+    "source": "https://www.openstreetmap.org/node/11546611494"
+  },
+  {
+    "name": "Trường Trung học cơ sở Thạch Hòa",
+    "lat": 20.9838307,
+    "lng": 105.5286359,
+    "kind": "Trường học",
+    "icon": "🎓",
+    "source": "https://www.openstreetmap.org/node/9593662303"
+  },
+  {
+    "name": "Trường Tiểu Học Thạch Hòa",
+    "lat": 20.9830935,
+    "lng": 105.5289264,
+    "kind": "Trường học",
+    "icon": "🎓",
+    "source": "https://www.openstreetmap.org/node/9593662304"
+  },
+  {
+    "name": "Trung tâm Giáo dục Quốc phòng và An ninh",
+    "lat": 20.9999851,
+    "lng": 105.5188703,
+    "kind": "Trường học",
+    "icon": "🎓",
+    "source": "https://www.openstreetmap.org/node/13430306194"
+  },
+  {
+    "name": "Cua Đồng Không Tên",
+    "lat": 20.9798492,
+    "lng": 105.5287609,
+    "kind": "Quán ăn",
+    "icon": "🍜",
+    "source": "https://www.openstreetmap.org/node/14196225101"
+  },
+  {
+    "name": "Petrolimex",
+    "lat": 21.0560475,
+    "lng": 105.4998911,
+    "kind": "Cây xăng",
+    "icon": "⛽",
+    "source": "https://www.openstreetmap.org/node/10989194445"
+  },
+  {
+    "name": "Trường Đại học FPT (khuôn viên)",
+    "lat": 21.013538,
+    "lng": 105.5252156,
+    "kind": "Trường học",
+    "icon": "🎓",
+    "source": "https://www.openstreetmap.org/way/800878327"
+  },
+  {
+    "name": "Đại học Quốc gia Hà Nội tại Hòa Lạc (khuôn viên)",
+    "lat": 21.0057192,
+    "lng": 105.5035141,
+    "kind": "Trường học",
+    "icon": "🎓",
+    "source": "https://www.openstreetmap.org/way/923220611"
+  },
+  {
+    "name": "Học viện Tài chính (cơ sở Hòa Lạc) (khuôn viên)",
+    "lat": 21.0215617,
+    "lng": 105.527591,
+    "kind": "Trường học",
+    "icon": "🎓",
+    "source": "https://www.openstreetmap.org/way/1147594076"
+  }
+]

@@ -54,7 +54,7 @@ export function ToastHost() {
   return (
     <div
       aria-label="Thông báo"
-      className="fixed right-4 top-20 z-[70] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2"
+      className="pointer-events-none fixed right-4 bottom-20 z-[70] flex w-[min(360px,calc(100vw-2rem))] flex-col gap-2"
     >
       {items.map((item) => {
         const Icon = icon[item.kind];
@@ -73,7 +73,7 @@ export function ToastHost() {
               type="button"
               onClick={() => toast.dismiss(item.id)}
               aria-label="Đóng thông báo"
-              className="rounded p-1 hover:bg-orange-50"
+              className="pointer-events-auto rounded p-1 hover:bg-orange-50"
             >
               <X size={16} />
             </button>

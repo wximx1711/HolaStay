@@ -1,3 +1,4 @@
+import { useDashboardSync } from "../components/useDashboardSync";
 import { label, message, money } from "../utils/format";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
@@ -30,13 +31,14 @@ function readRoomInput(form: HTMLFormElement): RoomInput {
   };
 }
 
+const sections = new Set([
+  "#create-property",
+  "#create-room",
+  "#my-rooms",
+  "#viewing-requests",
+]);
+
 export function LandlordDashboard() {
-  const sections = new Set([
-    "#create-property",
-    "#create-room",
-    "#my-rooms",
-    "#viewing-requests",
-  ]);
   const [activeSection, setActiveSection] = useState(() =>
     sections.has(window.location.hash) ? window.location.hash : "#my-rooms",
   );
@@ -65,6 +67,7 @@ export function LandlordDashboard() {
       setError(message(err));
     }
   }, []);
+  useDashboardSync(sections, "#my-rooms", setActiveSection, refresh, busy);
   useEffect(() => {
     let active = true;
     Promise.all([api.properties(), api.ownedRooms(), api.ownedViewings()])
@@ -734,9 +737,13 @@ export function LandlordDashboard() {
             {viewings.map((viewing) => (
               <div
                 key={viewing.id}
+                data-viewing-id={viewing.id}
                 className="rounded-2xl border border-orange-100 bg-white p-5"
               >
                 <h3 className="font-bold">{viewing.roomTitle}</h3>
+                <p className="break-all text-xs text-espresso-muted">
+                  Mã đặt lịch: {viewing.id}
+                </p>
                 <p className="mt-1 text-sm">
                   {viewing.guestName} ·{" "}
                   <a

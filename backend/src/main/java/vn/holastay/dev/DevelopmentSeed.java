@@ -61,6 +61,7 @@ public class DevelopmentSeed implements ApplicationRunner {
   private final MovingOrderRepository movingOrders;
   private final Path mediaRoot;
   private final String password;
+  private final String landlordDomain;
 
   public DevelopmentSeed(
       UserAccountRepository accounts,
@@ -73,6 +74,7 @@ public class DevelopmentSeed implements ApplicationRunner {
       MovingOrderRepository movingOrders,
       PasswordEncoder encoder,
       @Value("${DEV_SEED_PASSWORD:}") String password,
+      @Value("${DEV_LANDLORD_DOMAIN:holastay.example.invalid}") String landlordDomain,
       @Value("${MEDIA_STORAGE_PATH:uploads}") String mediaPath) {
     this.accounts = accounts;
     this.properties = properties;
@@ -84,16 +86,13 @@ public class DevelopmentSeed implements ApplicationRunner {
     this.movingOrders = movingOrders;
     this.encoder = encoder;
     this.password = password;
+    this.landlordDomain = landlordDomain;
     this.mediaRoot = Path.of(mediaPath).toAbsolutePath().normalize();
   }
 
   @Override
   @Transactional
   public void run(ApplicationArguments args) {
-    if (password.length() < 12) {
-      throw new IllegalStateException(
-          "Development seed requires DEV_SEED_PASSWORD (12+ characters)");
-    }
     int existing = 0;
     for (int i = 1; i <= AREAS.length; i++) {
       if (accounts.findByEmailIgnoreCase(email(i)).isPresent()) existing++;
@@ -108,6 +107,10 @@ public class DevelopmentSeed implements ApplicationRunner {
     if (existing != 0) {
       throw new IllegalStateException(
           "Development seed accounts are incomplete; inspect data manually");
+    }
+    if (password.length() < 12) {
+      throw new IllegalStateException(
+          "Development seed requires DEV_SEED_PASSWORD (12+ characters)");
     }
     for (int ownerIndex = 0; ownerIndex < AREAS.length; ownerIndex++) {
       int number = ownerIndex + 1;
@@ -278,7 +281,7 @@ public class DevelopmentSeed implements ApplicationRunner {
     }
   }
 
-  private static String email(int number) {
-    return "landlord" + number + "@holastay.example.invalid";
+  private String email(int number) {
+    return "landlord" + number + "@" + landlordDomain;
   }
 }

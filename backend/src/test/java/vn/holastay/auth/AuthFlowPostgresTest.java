@@ -47,7 +47,7 @@ class AuthFlowPostgresTest {
   @Transactional
   void registrationVerificationAndResetRequireOneTimeCodes() {
     when(email.available()).thenReturn(true);
-    String address = "auth-" + UUID.randomUUID() + "@example.invalid";
+    String address = "auth-" + UUID.randomUUID() + "@gmail.com";
     String oldPassword = "valid-password-123";
     flow.register(address, oldPassword, "Test landlord");
     UserAccount account = accounts.findByEmailIgnoreCase(address).orElseThrow();
@@ -90,9 +90,28 @@ class AuthFlowPostgresTest {
 
   @Test
   @Transactional
+  void ordinaryUsernameDoesNotSendMailOrPermitRecovery() {
+    for (String address :
+        java.util.List.of(
+            "tester" + UUID.randomUUID().toString().substring(0, 8),
+            "qa" + UUID.randomUUID() + "@example.invalid")) {
+      flow.register(address, "ordinary-password-123", "Owner");
+      var account = accounts.findByEmailIgnoreCase(address).orElseThrow();
+      assertThat(account.status).isEqualTo(UserAccount.Status.ACTIVE);
+      assertThat(account.emailVerified).isFalse();
+      flow.requestReset(address);
+      flow.resendVerification(address);
+      assertThrows(
+          ResponseStatusException.class, () -> flow.reset(address, "123456", "different-password"));
+    }
+    org.mockito.Mockito.verifyNoInteractions(email);
+  }
+
+  @Test
+  @Transactional
   void expiredAndLockedCodesAreRejected() {
     when(email.available()).thenReturn(true);
-    String address = "auth-" + UUID.randomUUID() + "@example.invalid";
+    String address = "auth-" + UUID.randomUUID() + "@gmail.com";
     flow.register(address, "valid-password-123", "Test landlord");
     UserAccount account = accounts.findByEmailIgnoreCase(address).orElseThrow();
     AuthChallenge challenge =

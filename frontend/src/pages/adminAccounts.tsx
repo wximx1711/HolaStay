@@ -4,7 +4,8 @@ import { label, message } from "../utils/format";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { toast } from "../components/toast";
 
-export function AdminAccounts() {
+export function AdminAccounts({ onChange }: { onChange: () => Promise<void> }) {
+  const [revision, setRevision] = useState(0);
   const [accounts, setAccounts] = useState<ManagedAccount[]>([]);
   const [page, setPage] = useState(0);
   const [pages, setPages] = useState(0);
@@ -39,12 +40,13 @@ export function AdminAccounts() {
     return () => {
       active = false;
     };
-  }, [page, search, status]);
+  }, [page, search, status, revision]);
   const apply = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setPage(0);
     setSearch(searchDraft.trim());
     setStatus(statusDraft);
+    setRevision((v) => v + 1);
     setLoading(true);
   };
   const change = async (account: ManagedAccount) => {
@@ -52,10 +54,12 @@ export function AdminAccounts() {
     setBusy(true);
     setError("");
     try {
-      const updated = await api.setAccountStatus(account.id, action);
-      setAccounts((items) =>
-        items.map((item) => (item.id === updated.id ? updated : item)),
-      );
+      await api.setAccountStatus(account.id, action);
+      if (status !== "ALL" && accounts.length === 1 && page > 0)
+        setPage(page - 1);
+      setLoading(true);
+      setRevision((v) => v + 1);
+      void onChange();
       setSelected(null);
       toast.success(
         action === "suspend" ? "Đã khóa tài khoản." : "Đã kích hoạt tài khoản.",
@@ -128,11 +132,15 @@ export function AdminAccounts() {
               <small>{label(account.status)}</small>
             </div>
             <button
-              disabled={busy}
+              disabled={busy || account.status === "PENDING"}
               onClick={() => setSelected(account)}
               className="rounded-lg border border-orange-300 px-3 py-2 text-sm font-semibold disabled:opacity-50"
             >
-              {account.status === "ACTIVE" ? "Khóa" : "Kích hoạt"}
+              {account.status === "PENDING"
+                ? "Chờ xác thực email"
+                : account.status === "ACTIVE"
+                  ? "Khóa"
+                  : "Kích hoạt"}
             </button>
           </div>
         ))}

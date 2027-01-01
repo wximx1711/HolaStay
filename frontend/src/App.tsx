@@ -9,6 +9,7 @@ import { toast } from "./components/toast";
 import { Landing } from "./pages/landing";
 import { Discovery } from "./pages/discovery";
 import { RoomDetail } from "./pages/roomDetail";
+import { ViewingStatus } from "./pages/ViewingStatus";
 import { AuthPage } from "./pages/auth";
 import { LandlordDashboard } from "./pages/landlord";
 import { AdminDashboard } from "./pages/admin";
@@ -29,12 +30,12 @@ function Layout({
 }) {
   return (
     <div className="min-h-screen bg-soft-ivory-light text-dark-espresso">
-      <header className="sticky top-0 z-20 border-b border-orange-100 bg-soft-ivory-light/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+      <header className="sticky top-0 z-20 border-b border-orange-100 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
           <Brand />
           <nav
             aria-label="Điều hướng chính"
-            className="flex items-center gap-2 text-sm font-semibold sm:gap-5"
+            className="flex w-full items-center justify-between gap-2 text-sm font-semibold sm:w-auto sm:gap-5"
           >
             <NavLink
               to="/rooms"
@@ -44,6 +45,8 @@ function Layout({
             >
               Tìm phòng
             </NavLink>
+            <NavLink to="/moving">Chuyển trọ</NavLink>
+            {!account && <Link to="/register">Đăng tin</Link>}
             {account && (
               <NavLink
                 to="/account"
@@ -66,6 +69,7 @@ function Layout({
             )}
             {account ? (
               <button
+                aria-label="Đăng xuất"
                 onClick={onLogout}
                 className="inline-flex items-center gap-1 rounded-xl border border-orange-200 px-3 py-2 hover:bg-orange-50"
               >
@@ -87,6 +91,7 @@ function Layout({
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/rooms" element={<Discovery />} />
+          <Route path="/viewing-status" element={<ViewingStatus />} />
           <Route path="/rooms/:id" element={<RoomDetail />} />
           <Route path="/moving" element={<MovingPage />} />
           <Route
@@ -127,6 +132,9 @@ function Layout({
       <ToastHost />
       <footer className="mt-16 border-t border-orange-100 bg-espresso-dark px-4 py-8 text-center text-sm text-orange-100">
         <Brand inverted />
+        <Link className="mt-4 block underline" to="/viewing-status">
+          Tra cứu lịch xem phòng
+        </Link>
         <p className="mt-3">Tìm trọ rõ ràng, sống ở Hòa Lạc dễ dàng.</p>
         <p className="mt-1 text-orange-200">
           Thông tin xác minh chỉ hiển thị khi đã được kiểm tra.

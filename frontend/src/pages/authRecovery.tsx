@@ -178,6 +178,13 @@ export function ForgotPasswordPage() {
     setBusy(true);
     setError("");
     try {
+      setNotice("");
+      if (!email.trim().toLowerCase().endsWith("@gmail.com")) {
+        setError(
+          "Chỉ Gmail đã xác thực mới nhận được mã. Nếu còn đăng nhập, hãy đổi mật khẩu tại Tài khoản.",
+        );
+        return;
+      }
       await api.requestPasswordReset(email.trim());
       setNotice(
         `Nếu email hợp lệ, mã đặt lại đã được gửi tới ${masked(email)}.`,
@@ -192,7 +199,7 @@ export function ForgotPasswordPage() {
     <div className="mx-auto max-w-md px-4 py-12">
       <h1 className="text-3xl font-black">Quên mật khẩu</h1>
       <p className="mt-2 text-espresso-muted">
-        Nhập email tài khoản để nhận mã đặt lại mật khẩu.
+        Nhập địa chỉ @gmail.com đã xác thực để nhận mã đặt lại mật khẩu.
       </p>
       <form
         onSubmit={(event) => void submit(event)}

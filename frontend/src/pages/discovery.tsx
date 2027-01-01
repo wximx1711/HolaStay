@@ -15,13 +15,13 @@ export function RoomCard({ room }: { room: PublicRoom }) {
   return (
     <Link
       to={`/rooms/${room.id}`}
-      className="group overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+      className="group block overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
     >
       {room.imageIds.length ? (
         <img
           src={mediaUrl(room.imageIds[0])}
           alt={`Ảnh ${room.title}`}
-          className="h-40 w-full object-cover"
+          className="h-52 w-full object-cover"
           loading="lazy"
         />
       ) : (
@@ -31,7 +31,13 @@ export function RoomCard({ room }: { room: PublicRoom }) {
       )}
       <div className="p-5">
         <div className="flex flex-wrap gap-2 text-xs font-bold">
-          <span className="rounded-full bg-olive-bg px-3 py-1 text-olive">
+          <span
+            className={
+              room.occupancyStatus === "AVAILABLE"
+                ? "rounded-full bg-green-50 px-3 py-1 text-green-800"
+                : "rounded-full bg-stone-100 px-3 py-1 text-stone-600"
+            }
+          >
             {label(room.occupancyStatus)}
           </span>
           {room.verificationStatus === "VERIFIED" && (
@@ -105,6 +111,7 @@ export function Discovery() {
     if (value) next.set(key, value);
     else next.delete(key);
     if (key !== "page") next.delete("page");
+    if (next.toString() === query) return;
     setLoading(true);
     setParams(next);
   };
@@ -126,6 +133,7 @@ export function Discovery() {
       else next.delete(key);
     }
     next.delete("page");
+    if (next.toString() === query) return;
     setLoading(true);
     setParams(next);
   };
@@ -142,13 +150,13 @@ export function Discovery() {
     <div className="mx-auto max-w-6xl px-4 py-10">
       <div className="mb-8">
         <p className="text-sm font-bold uppercase tracking-widest text-terracotta">
-          HolaSearch
+          Hòa Lạc và lân cận
         </p>
         <h1 className="mt-2 text-3xl font-black sm:text-4xl">
           Khám phá phòng trọ
         </h1>
         <p className="mt-2 text-espresso-muted">
-          Chỉ hiển thị tin đã được duyệt và đang công khai.
+          Chọn tối đa 3 phòng để so sánh giá và diện tích.
         </p>
       </div>
       <form
@@ -208,6 +216,20 @@ export function Discovery() {
           Chỉ phòng còn trống
         </label>
         <div className="flex flex-col justify-end gap-2 sm:col-span-2 lg:col-span-6 lg:flex-row lg:items-center">
+          <button
+            type="button"
+            className="px-4 py-2 font-semibold text-terracotta hover:underline"
+            onClick={() => {
+              setKeyword("");
+              setArea("");
+              setMinRent("");
+              setMaxRent("");
+              setFilterError("");
+              setParams({});
+            }}
+          >
+            Xóa bộ lọc
+          </button>
           {filterError && (
             <p role="alert" className="text-sm text-red-700">
               {filterError}

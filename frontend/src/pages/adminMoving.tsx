@@ -22,7 +22,7 @@ const blank: PackageForm = {
   active: false,
 };
 
-export function AdminMoving() {
+export function AdminMoving({ onChange }: { onChange: () => Promise<void> }) {
   const [packages, setPackages] = useState<MovingPackage[]>([]);
   const [orders, setOrders] = useState<AdminMovingOrder[]>([]);
   const [form, setForm] = useState<PackageForm>(blank);
@@ -91,6 +91,7 @@ export function AdminMoving() {
         String(values.get("status")),
         String(values.get("notes") || ""),
       );
+      void onChange();
       await refresh();
       setNotice("Đã cập nhật trạng thái đơn chuyển trọ.");
     } catch (err) {

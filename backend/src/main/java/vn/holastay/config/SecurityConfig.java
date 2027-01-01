@@ -31,7 +31,10 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers("/api/v1/assistant/**")
                 .permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/v1/rooms/*/viewing-requests")
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/v1/rooms/*/viewing-requests",
+                    "/api/v1/rooms/viewing-status")
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/rooms/*/reviews")
                 .permitAll()

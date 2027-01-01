@@ -1,86 +1,169 @@
-import { useState, type FormEvent } from "react";
+import { lazy, Suspense } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Search, BadgeCheck, Building2, ShieldCheck } from "lucide-react";
-
+import { Search, MapPin, ArrowRight } from "lucide-react";
+import { api, mediaUrl, type PublicRoom } from "../services/api";
+import { money } from "../utils/format";
+import { RoomCard } from "./discovery";
+const RoomMap = lazy(() =>
+  import("../components/RoomMap").then((m) => ({ default: m.RoomMap })),
+);
 export function Landing() {
   const navigate = useNavigate();
-  const [keyword, setKeyword] = useState("");
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    navigate(`/rooms?keyword=${encodeURIComponent(keyword.trim())}`);
-  };
+  const [rooms, setRooms] = useState<PublicRoom[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api
+      .rooms(new URLSearchParams("availableOnly=true&size=30"))
+      .then((data) => {
+        if (active) setRooms(data.content);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const hero = rooms?.find((room) => room.imageIds.length);
+  const candidates = (rooms ?? [])
+    .filter((room) => room !== hero)
+    .sort((a, b) => a.rentVnd - b.rentVnd);
+  const areas = new Set([hero?.area]);
+  const picks: PublicRoom[] = [];
+  for (const room of candidates) {
+    if (areas.has(room.area)) continue;
+    areas.add(room.area);
+    picks.push(room);
+    if (picks.length === 3) break;
+  }
+  for (const room of candidates) {
+    if (picks.length === 3) break;
+    if (!picks.includes(room)) picks.push(room);
+  }
   return (
-    <>
-      <section className="bg-espresso-dark px-4 py-20 text-soft-ivory sm:py-28">
-        <div className="mx-auto max-w-5xl">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-orange-400/30 bg-orange-500/10 px-4 py-2 text-sm text-orange-200">
-            <ShieldCheck size={16} /> Phòng trọ Hòa Lạc, thông tin rõ ràng
-          </div>
-          <h1 className="max-w-3xl text-4xl font-black leading-tight sm:text-6xl">
-            Tìm nơi ở phù hợp.
+    <div className="mx-auto max-w-6xl px-4">
+      <section className="welcome">
+        <div>
+          <p className="flex items-center gap-2 text-sm font-bold text-terracotta">
+            <MapPin size={17} /> Hòa Lạc và lân cận
+          </p>
+          <h1 className="my-5 text-4xl font-extrabold leading-[1.13] tracking-tight lg:text-6xl">
+            Tìm phòng trọ
             <br />
-            <span className="text-warm-orange">Biết giá trước khi đi xem.</span>
+            <span className="text-terracotta">vừa ngân sách.</span>
           </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-orange-100">
-            Khám phá phòng theo khu vực, giá thuê và tình trạng còn phòng. Mỗi
-            tin đăng hiển thị trạng thái kiểm duyệt và xác minh riêng biệt.
+          <p className="max-w-md leading-7 text-espresso-muted">
+            So sánh giá thuê, tính cả điện nước và đặt lịch xem phòng mà không
+            cần tài khoản.
           </p>
           <form
-            onSubmit={submit}
-            className="mt-9 flex max-w-2xl flex-col gap-2 rounded-2xl bg-white p-2 text-dark-espresso sm:flex-row"
+            className="finder"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const q = new URLSearchParams({ availableOnly: "true" });
+              new FormData(e.currentTarget).forEach((v, k) => {
+                if (String(v).trim()) q.set(k, String(v).trim());
+              });
+              navigate("/rooms?" + q);
+            }}
           >
-            <label className="sr-only" htmlFor="hero-search">
-              Tìm phòng trọ
+            <label>
+              Tên phòng hoặc khu trọ
+              <input
+                name="keyword"
+                type="search"
+                maxLength={100}
+                placeholder="Nhập tên để tìm"
+              />
             </label>
-            <input
-              id="hero-search"
-              className="min-h-11 min-w-0 flex-1 rounded-lg px-3 outline-none focus-visible:ring-2 focus-visible:ring-terracotta"
-              placeholder="Tên phòng hoặc khu trọ..."
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-            />
-            <button className="inline-flex items-center justify-center gap-2 rounded-xl bg-warm-orange px-5 py-3 font-bold text-white hover:bg-warm-orange-hover">
-              <Search size={18} /> Tìm phòng
+            <label>
+              Giá tối đa / tháng
+              <select name="maxRent">
+                <option value="">Mọi mức giá</option>
+                {[2, 2.5, 3, 4, 5].map((n) => (
+                  <option key={n} value={n * 1000000}>
+                    {n.toLocaleString("vi-VN")} triệu
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button>
+              <Search size={18} />
+              Tìm phòng
             </button>
           </form>
-          <Link
-            to="/moving"
-            className="mt-5 inline-block font-semibold text-orange-200 underline"
+          <a
+            href="#map"
+            className="mr-5 inline-block font-bold text-terracotta underline underline-offset-4"
           >
-            Xem dịch vụ hỗ trợ chuyển trọ →
+            Mở bản đồ
+          </a>
+          <Link
+            className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-terracotta hover:underline"
+            to="/rooms"
+          >
+            Xem tất cả phòng và bộ lọc <ArrowRight size={16} />
           </Link>
         </div>
-      </section>
-      <section className="mx-auto grid max-w-6xl gap-5 px-4 py-14 md:grid-cols-3">
-        {[
-          [
-            Search,
-            "Tìm đúng phòng",
-            "Lọc theo khu vực, mức giá và tình trạng còn phòng.",
-          ],
-          [
-            BadgeCheck,
-            "Xác minh rõ ràng",
-            "Chỉ phòng đã kiểm tra mới được gắn trạng thái xác minh.",
-          ],
-          [
-            Building2,
-            "Chủ trọ tự quản lý",
-            "Tin đăng được gửi duyệt trước khi xuất hiện công khai.",
-          ],
-        ].map(([Icon, title, desc]) => (
-          <div
-            key={title as string}
-            className="rounded-2xl border border-orange-100 bg-white p-7 shadow-sm"
-          >
-            <Icon className="text-terracotta" />
-            <h2 className="mt-4 text-xl font-bold">{title as string}</h2>
-            <p className="mt-2 text-sm leading-6 text-espresso-muted">
-              {desc as string}
-            </p>
+        {hero ? (
+          <Link to={"/rooms/" + hero.id} className="feature">
+            <img alt={hero.title} src={mediaUrl(hero.imageIds[0])} />
+            <div>
+              <span>
+                {hero.area} · {hero.sizeM2} m²
+              </span>
+              <strong>{money(hero.rentVnd)} / tháng</strong>
+            </div>
+            <ArrowRight aria-label="Xem phòng" />
+          </Link>
+        ) : (
+          <div className="rounded-3xl bg-orange-50 p-8">
+            {failed
+              ? "Chưa tải được phòng. Mở danh sách để thử lại."
+              : rooms
+                ? "Hiện chưa có ảnh phòng trống."
+                : "Đang tìm phòng trống…"}
           </div>
-        ))}
+        )}
       </section>
-    </>
+      <section id="map" className="mb-10">
+        <h2 className="text-3xl font-bold">Ở đâu, chơi gì quanh Hòa Lạc?</h2>
+        <p className="my-3 text-espresso-muted">
+          Phóng gần để xem giá thuê và ảnh phòng. Chọn một vị trí để khám phá
+          các điểm đi chơi gần đó.
+        </p>
+        {rooms ? (
+          <Suspense fallback={<p>Đang tải bản đồ…</p>}>
+            <RoomMap rooms={rooms} />
+          </Suspense>
+        ) : failed ? (
+          <Link to="/rooms">Mở danh sách phòng</Link>
+        ) : (
+          "Đang tải bản đồ…"
+        )}
+      </section>
+      {picks && picks.length > 0 && (
+        <section>
+          <div className="mb-5 flex items-center justify-between gap-2">
+            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              Phòng còn trống
+            </h2>
+            <Link
+              className="text-sm font-bold text-terracotta"
+              to="/rooms?availableOnly=true&size=30"
+            >
+              Xem thêm →
+            </Link>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {picks.map((room) => (
+              <RoomCard key={room.id} room={room} />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
   );
 }

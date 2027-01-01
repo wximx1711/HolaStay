@@ -12,6 +12,7 @@ public class SpaController {
         "/rooms",
         "/rooms/{id}",
         "/moving",
+        "/viewing-status",
         "/account",
         "/login",
         "/register",

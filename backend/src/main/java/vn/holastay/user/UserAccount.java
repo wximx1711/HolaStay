@@ -17,6 +17,9 @@ public class UserAccount {
   @Column(nullable = false, unique = true)
   public String email;
 
+  @Column(name = "email_verified", nullable = false)
+  public boolean emailVerified;
+
   @Column(name = "password_hash", nullable = false)
   public String passwordHash;
 

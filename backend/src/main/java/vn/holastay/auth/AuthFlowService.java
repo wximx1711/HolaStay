@@ -48,19 +48,21 @@ public class AuthFlowService {
 
   @Transactional
   public void register(String emailAddress, String password, String displayName) {
-    requireEmail();
     String address = normalize(emailAddress);
+    boolean gmail = address.endsWith("@gmail.com");
+    if (gmail) requireEmail();
+    String hash = encoder.encode(password);
     if (accounts.findByEmailIgnoreCase(address).isPresent()) return;
     UserAccount account =
-        new UserAccount(
-            address, encoder.encode(password), displayName.trim(), UserAccount.Role.LANDLORD);
-    account.status = UserAccount.Status.PENDING;
+        new UserAccount(address, hash, displayName.trim(), UserAccount.Role.LANDLORD);
+    if (gmail) account.status = UserAccount.Status.PENDING;
     accounts.save(account);
-    issue(account, Purpose.VERIFY_EMAIL);
+    if (gmail) issue(account, Purpose.VERIFY_EMAIL);
   }
 
   @Transactional
   public void resendVerification(String emailAddress) {
+    if (!normalize(emailAddress).endsWith("@gmail.com")) return;
     requireEmail();
     accounts
         .findByEmailIgnoreCase(normalize(emailAddress))
@@ -76,16 +78,18 @@ public class AuthFlowService {
             .filter(user -> user.status == UserAccount.Status.PENDING)
             .orElseThrow(this::invalidCode);
     consume(account.id, Purpose.VERIFY_EMAIL, code);
+    account.emailVerified = true;
     account.status = UserAccount.Status.ACTIVE;
     account.updatedAt = Instant.now();
   }
 
   @Transactional
   public void requestReset(String emailAddress) {
+    if (!normalize(emailAddress).endsWith("@gmail.com")) return;
     requireEmail();
     accounts
         .findByEmailIgnoreCase(normalize(emailAddress))
-        .filter(account -> account.status == UserAccount.Status.ACTIVE)
+        .filter(account -> account.emailVerified && account.status == UserAccount.Status.ACTIVE)
         .ifPresent(account -> issue(account, Purpose.RESET_PASSWORD));
   }
 
@@ -94,7 +98,11 @@ public class AuthFlowService {
     UserAccount account =
         accounts
             .findByEmailIgnoreCase(normalize(emailAddress))
-            .filter(user -> user.status == UserAccount.Status.ACTIVE)
+            .filter(
+                user ->
+                    user.emailVerified
+                        && user.email.endsWith("@gmail.com")
+                        && user.status == UserAccount.Status.ACTIVE)
             .orElseThrow(this::invalidCode);
     consume(account.id, Purpose.RESET_PASSWORD, code);
     account.passwordHash = encoder.encode(newPassword);

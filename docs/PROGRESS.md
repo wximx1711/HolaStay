@@ -1,5 +1,50 @@
 # Progress
 
+## Cross-role local acceptance
+
+- Isolated PostgreSQL holastay_test schema qa_roles, separate media directory, local API 18080 and Vite 15173. Edge used independent browser contexts. The repeatable frontend/e2e/roles.mjs passed creation, upload, submission, pre-approval 404, approval, guest appointment, owner confirmation, guest lookup, synthetic verification, moving order and confirmed lookup.
+- Additional browser checks passed visit report, review hidden until moderation, report and hide with public 404, edit, rejection reason, resubmission, updated public area and verification reset, suspension and reactivation with old session denied. Advanced one QA appointment to the past in the test schema. No physical inspection was conducted.
+- Fixed stale dashboard queues and counts, toast click interception, repeated account searches, pending-account actions, and invalid inspection time feedback. Added guest lookup by reference and email with CSRF and throttling. Added a restriction against confirming unpublished rooms.
+- Maven verify with PostgreSQL passed 26 tests, zero failures/errors/skips. Frontend format check, lint, TypeScript/Vite build and 30 public responsive cases passed. Updated frontend dependencies, npm audit reported zero. Dev backend restarted healthy.
+- Keep deployment blocked. No combined release artifact acceptance, real SMTP, Google Login, Google Maps live run or production deployment. Imported references are separate from managed rooms. No real reservations or review eligibility should be inferred for those references.
+
+Local account update: configured the development landlord domain through the ignored environment and renamed the five existing logins in place. Backend restarted healthy. Edge login passed for the Admin and all four Landlords. No mailbox verification was performed.
+
+## Local authentication
+
+V12 separates verified Gmail recovery from ordinary usernames and other emails. PostgreSQL Maven verify passed 26/26. Frontend build, lint and format passed. Edge passed Mailpit registration, OTP, login, logout, reset and new login, ordinary signup and password change, and five default logins with distinct BCrypt hashes. Two disposable users removed. Gmail delivery remains untested. Source URLs remain internal and were removed from the public map response.
+
+## Local reference gallery
+
+- V11 adds external_photos and editable reference metadata. Local PostgreSQL contains 199 reference listings and 1,182 image records from the public Accommodation image arrays. Files were decoded before import. One image came from a third-party stock URL in the source. Photos and import scratch files remain local. Fresh installs get the schema only.
+- API returned 199 listings with photos and 1,182 IDs. Edge at 390 px opened a popup, decoded and switched photos. Admin loaded 199 entries, created and edited a temporary reference with a custom category, then the test record was removed. Manual file upload and cross-tab refresh have not been browser tested. No independent verification of prices, photos, availability or locations.
+- Backend Maven verify with holastay_test and Spotless formatting passed. Frontend build, lint and format check passed. Google Maps live mode remains untested.
+
+## Hòa Lạc map and external references
+
+- Flyway V10. Imported 199 public Accommodation records from the Trọ Hòa Lạc sitemap into holastay_dev.external_listings only. Snapshot with 144 coordinate pairs, no automatic refresh. Source prices and coordinates remain unverified. No descriptions, photos, contact information or ownership imported into listings.
+- Edge 390px checked 144 reference markers, source popup and filtering 14 OSM points to three restaurants. Frontend build, lint, format and backend Maven verify with holastay_test passed. Final nearby links on external popups were build checked only.
+- Search rectangle 20.975–21.06 N and 105.47–105.565 E is approximate. Google Maps JS mode is untested and inactive. For a billing-enabled project use a browser-only referrer-restricted Maps JS key in frontend/.env.local as VITE_GOOGLE_MAPS_BROWSER_KEY and set VITE_GOOGLE_MAP_ID, then restart Vite. Browser keys are public. Never supply Gemini or server credentials. With no key the app uses OSM and Google Maps links.
+
+## Map and brand refresh
+
+- Shared cream, wood and amber palette. Home shows up to 30 available rooms. Search map uses the current page. Grouped pins expand to photo and price at zoom 13. Four Mapcarta landmarks are maintained in places.json. Seed locations remain approximate.
+- Edge passed 30 responsive checks and public interactions. At 390 px verified four grouped pins, loaded tiles, nearby distances, zoom previews and navigation to room detail. Final frontend build, lint and format check passed. Private pages were not visually audited in this pass.
+
+## Public UX refresh
+
+- Added available listings and budget search on the homepage, clearer navigation, search reset and detail shortcuts. Reapplying unchanged filters no longer leaves results loading.
+- Edge passed 30 responsive checks and public discovery interactions. A separate homepage search passed with a 3 million VND ceiling. Area diversity was adjusted afterward. Final TypeScript/Vite build, lint and Prettier check passed. Private dashboard workflows were not retested.
+
+## 2027-01-01 — Local restart and status review
+
+- Reviewed the repository at `884dbde` on `MinhHT`; working tree was clean. PostgreSQL was running, while frontend/backend and Mailpit were stopped. Cleared stale launcher state using the existing stop script, then started the existing local application and Mailpit. No application code or development data was changed.
+- Current checks PASS: backend health `UP`, PostgreSQL 17.12 connected, all nine Flyway migrations validated with schema at V9, public API returned 16 rooms, frontend and Mailpit returned HTTP 200.
+- `frontend/npm run test:e2e` PASS: 30 responsive page checks at five widths plus room filtering, map, comparison, detail/report-form display and inline login validation. Full Maven/build regression and live external AI calls were not rerun during this startup check.
+- Implemented source now includes OTP/reset email flows, map/comparison, listing edits, reports, Admin statistics/audit and the AI adapter/widget. Older entries below describe historical gaps and should not be read as the current implementation inventory.
+- Still pending full local acceptance: Google OIDC, broader amenity management and field-validation coverage, and complete business/security E2E. Local startup success does not establish completion of the full Master Prompt. Deployment guard remains active.
+- Running URLs: frontend `http://localhost:5173`, backend health `http://localhost:8080/actuator/health`, local test inbox `http://127.0.0.1:8025`. Test account credentials remain only in ignored `.env`.
+
 ## 2026-11-29 — Violation reports continuation
 
 - Authentication UX follow-up: verification and password-reset forms now show invalid email, six-digit code, password length and confirmation mismatch directly beneath their fields with `aria-invalid`/`aria-describedby`; backend 400 code errors are shown at the code field. Successful verification/reset produce Toast only after backend success. Frontend format/typecheck/lint/build passed. Edge/Mailpit full account journey passed twice after the change; browser also submitted incomplete OTP/reset forms and saw inline errors before correction. Two disposable QA accounts were removed afterward. Resend cooldown/attempt-limit browser scenarios are still pending.

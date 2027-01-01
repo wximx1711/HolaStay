@@ -177,6 +177,11 @@ class RoomPostgresIntegrationTest {
         .containsExactly(second.id);
     assertThat(adminAccounts.list(0, "%", "ALL").getContent()).isEmpty();
     assertThrows(ResponseStatusException.class, () -> adminAccounts.list(0, "", "INVALID"));
+    first.status = UserAccount.Status.PENDING;
+    assertThrows(
+        ResponseStatusException.class,
+        () -> adminAccounts.suspend(() -> "admin-" + suffix + "@example.invalid", first.id));
+    assertThat(first.status).isEqualTo(UserAccount.Status.PENDING);
   }
 
   @Test
@@ -274,11 +279,18 @@ class RoomPostgresIntegrationTest {
         viewing.create(
             draft.id(), "Guest", "guest@example.invalid", Instant.now().plusSeconds(86_400));
     assertThat(viewing.owned(owner.email)).hasSize(1);
+    assertThat(viewing.lookup(appointment.id(), "guest@example.invalid").status())
+        .isEqualTo("PENDING");
+    assertThrows(
+        ResponseStatusException.class,
+        () -> viewing.lookup(appointment.id(), "wrong@example.invalid"));
     assertThat(viewing.owned("integration-other@holastay.example.invalid")).isEmpty();
     assertThrows(
         ResponseStatusException.class,
         () -> viewing.decide("integration-other@holastay.example.invalid", appointment.id(), true));
     assertThat(viewing.decide(owner.email, appointment.id(), true).status()).isEqualTo("CONFIRMED");
+    assertThat(viewing.lookup(appointment.id(), "guest@example.invalid").status())
+        .isEqualTo("CONFIRMED");
     ViewingRequest completed =
         new ViewingRequest(
             draft.id(),

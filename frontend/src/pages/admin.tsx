@@ -1,3 +1,4 @@
+import { useDashboardSync } from "../components/useDashboardSync";
 import { label, message, money } from "../utils/format";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
@@ -12,6 +13,7 @@ import { Empty, ErrorBox } from "../components/common";
 import { AdminMoving } from "./adminMoving";
 import { AdminAccounts } from "./adminAccounts";
 import { AdminReports } from "./adminReports";
+import { AdminReferences } from "./AdminReferences";
 import { AdminAudit } from "./adminAudit";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { toast } from "../components/toast";
@@ -19,16 +21,18 @@ import { toast } from "../components/toast";
 const declaredFee = (value: number | null) =>
   value === null ? "Chưa khai báo" : money(value);
 
+const sections = new Set([
+  "#pending-listings",
+  "#verification-queue",
+  "#review-queue",
+  "#report-queue",
+  "#moving-management",
+  "#account-management",
+  "#references",
+  "#audit-log",
+]);
+
 export function AdminDashboard() {
-  const sections = new Set([
-    "#pending-listings",
-    "#verification-queue",
-    "#review-queue",
-    "#report-queue",
-    "#moving-management",
-    "#account-management",
-    "#audit-log",
-  ]);
   const [activeSection, setActiveSection] = useState(() =>
     sections.has(window.location.hash)
       ? window.location.hash
@@ -47,6 +51,7 @@ export function AdminDashboard() {
   const [rejectionReason, setRejectionReason] = useState("");
   const [verificationNotes, setVerificationNotes] = useState("");
   const [inspectionAt, setInspectionAt] = useState("");
+  const [inspectionEnteredAt, setInspectionEnteredAt] = useState(0);
   const [reviewingId, setReviewingId] = useState<string | null>(null);
   const [reviewRejectingId, setReviewRejectingId] = useState<string | null>(
     null,
@@ -69,6 +74,13 @@ export function AdminDashboard() {
       setError(message(err));
     }
   }, []);
+  useDashboardSync(
+    sections,
+    "#pending-listings",
+    setActiveSection,
+    refresh,
+    busy,
+  );
   useEffect(() => {
     let active = true;
     Promise.all([
@@ -181,7 +193,7 @@ export function AdminDashboard() {
         >
           {(
             [
-              ["Phòng đang hiển thị", summary.publicRooms, "#pending-listings"],
+              ["Phòng đang hiển thị", summary.publicRooms, "/rooms"],
               [
                 "Chủ trọ hoạt động",
                 summary.activeLandlords,
@@ -205,7 +217,9 @@ export function AdminDashboard() {
             <a
               key={title}
               href={href}
-              onClick={() => setActiveSection(href)}
+              onClick={() => {
+                if (href.startsWith("#")) setActiveSection(href);
+              }}
               className="rounded-2xl border border-orange-100 bg-white p-4 shadow-sm hover:border-terracotta"
             >
               <span className="block text-xs font-semibold text-espresso-muted">
@@ -229,6 +243,7 @@ export function AdminDashboard() {
           ["#report-queue", "Báo cáo tin"],
           ["#moving-management", "Chuyển trọ"],
           ["#account-management", "Tài khoản"],
+          ["#references", "Trọ trên bản đồ"],
           ["#audit-log", "Nhật ký"],
         ].map(([href, text]) => (
           <a
@@ -420,14 +435,25 @@ export function AdminDashboard() {
                       Thời điểm kiểm tra thực địa
                       <input
                         type="datetime-local"
+                        step="1"
                         required
                         value={inspectionAt}
-                        onChange={(event) =>
-                          setInspectionAt(event.target.value)
-                        }
+                        onChange={(event) => {
+                          setInspectionEnteredAt(Date.now());
+                          setInspectionAt(event.target.value);
+                        }}
                         className="mt-1 block w-full rounded-lg border p-2"
                       />
                     </label>
+                    {inspectionAt &&
+                      (Date.parse(inspectionAt) <
+                        Date.parse(item.requestedAt) ||
+                        Date.parse(inspectionAt) > inspectionEnteredAt) && (
+                        <p role="alert" className="text-sm text-red-700">
+                          Thời điểm kiểm tra phải từ lúc chủ trọ gửi yêu cầu đến
+                          hiện tại.
+                        </p>
+                      )}
                     <label className="block text-sm font-semibold">
                       Ghi chú nội bộ
                       <textarea
@@ -446,6 +472,9 @@ export function AdminDashboard() {
                         disabled={
                           busy ||
                           !inspectionAt ||
+                          Date.parse(inspectionAt) <
+                            Date.parse(item.requestedAt) ||
+                          Date.parse(inspectionAt) > inspectionEnteredAt ||
                           verificationNotes.trim().length < 20
                         }
                         className="rounded-lg bg-olive px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
@@ -549,9 +578,14 @@ export function AdminDashboard() {
           </div>
         )}
       </section>
-      {activeSection === "#moving-management" && <AdminMoving />}
-      {activeSection === "#report-queue" && <AdminReports />}
-      {activeSection === "#account-management" && <AdminAccounts />}
+      {activeSection === "#moving-management" && (
+        <AdminMoving onChange={refresh} />
+      )}
+      {activeSection === "#report-queue" && <AdminReports onChange={refresh} />}
+      {activeSection === "#account-management" && (
+        <AdminAccounts onChange={refresh} />
+      )}
+      {activeSection === "#references" && <AdminReferences />}
       {activeSection === "#audit-log" && <AdminAudit />}
       {approvalTarget && (
         <ConfirmDialog

@@ -32,8 +32,14 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
     const password = String(data.get("password") || "");
     const displayName = String(data.get("displayName") || "").trim();
     const errors: Record<string, string> = {};
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320)
-      errors.email = "Nhập email hợp lệ.";
+    if (
+      !/^(?:[A-Za-z0-9_.-]{3,40}|[A-Za-z0-9_.+%-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})$/.test(
+        email,
+      ) ||
+      email.length > 320
+    )
+      errors.email =
+        "Nhập email hoặc tên đăng nhập 3–40 ký tự gồm chữ không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang.";
     if (!password) errors.password = "Nhập mật khẩu.";
     else if (
       mode === "register" &&
@@ -48,7 +54,21 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
     setError("");
     try {
       if (mode === "register") {
+        const gmail = email.toLowerCase().endsWith("@gmail.com");
+        if (gmail && emailAvailable === false) {
+          setError(
+            "Chưa thể gửi OTP. Hãy thử lại sau hoặc đăng ký bằng tên đăng nhập thường.",
+          );
+          return;
+        }
         await api.register(email, password, displayName);
+        if (!gmail) {
+          navigate("/login");
+          toast.info(
+            "Đã tiếp nhận đăng ký. Hãy đăng nhập bằng thông tin của bạn.",
+          );
+          return;
+        }
         navigate("/verify-email", { state: { email } });
         toast.info("Nếu tài khoản hợp lệ, mã xác thực đã được gửi tới email.");
       } else {
@@ -72,15 +92,15 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
         <p className="mt-2 text-sm text-espresso-muted">
           {mode === "login"
             ? "Truy cập trang quản lý bằng tài khoản của bạn."
-            : "Tạo tài khoản để đăng tin và quản lý phòng."}
+            : "Dùng @gmail.com để xác thực và khôi phục mật khẩu bằng mã OTP. Tên đăng nhập thường hoặc email khác không nhận mã. Bạn vẫn có thể đổi mật khẩu khi đăng nhập."}
         </p>
         {mode === "register" && emailAvailable === false && (
           <p
             role="status"
             className="mt-4 rounded-lg bg-orange-50 p-3 text-sm text-terracotta"
           >
-            Đăng ký đang tạm đóng vì dịch vụ email chưa được cấu hình. Bạn vẫn
-            có thể tìm phòng mà không cần tài khoản.
+            Tạm ngừng gửi mã Gmail. Bạn vẫn có thể đăng ký bằng tên đăng nhập
+            thường.
           </p>
         )}
         {new URLSearchParams(location.search).has("passwordChanged") && (
@@ -93,7 +113,12 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
             <ErrorBox text={error} />
           </div>
         )}
-        <form onSubmit={submit} noValidate className="mt-6 space-y-4">
+        <form
+          key={mode}
+          onSubmit={submit}
+          noValidate
+          className="mt-6 space-y-4"
+        >
           {mode === "register" && (
             <Field
               name="displayName"
@@ -109,11 +134,11 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
           )}
           <Field
             name="email"
-            label="Email"
-            type="email"
+            label="Tên đăng nhập hoặc email"
+            type="text"
             required
             maxLength={320}
-            autoComplete="email"
+            autoComplete="username"
             error={fieldErrors.email}
             onInput={() =>
               setFieldErrors((current) => ({ ...current, email: "" }))
@@ -135,7 +160,7 @@ export function AuthPage({ mode }: { mode: "login" | "register" }) {
             required
           />
           <button
-            disabled={busy || (mode === "register" && emailAvailable !== true)}
+            disabled={busy}
             className="w-full rounded-xl bg-terracotta px-4 py-3 font-bold text-white disabled:opacity-50"
           >
             {busy

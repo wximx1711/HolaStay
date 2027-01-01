@@ -30,6 +30,7 @@ public class RequestRateLimitFilter extends OncePerRequestFilter {
     boolean authWrite = path.startsWith("/api/v1/auth/") && !"/api/v1/auth/logout".equals(path);
     boolean guestWrite =
         path.matches("/api/v1/rooms/[^/]+/(viewing-requests|reviews|reports)")
+            || "/api/v1/rooms/viewing-status".equals(path)
             || "/api/v1/assistant/chat".equals(path)
             || "/api/v1/moving/orders".equals(path)
             || path.matches("/api/v1/moving/orders/[^/]+/status");

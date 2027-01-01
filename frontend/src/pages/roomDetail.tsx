@@ -209,6 +209,22 @@ export function RoomDetail() {
             </div>
           )}
           <h1 className="mt-6 text-3xl font-black">{room.title}</h1>
+          <div className="mt-4 flex flex-wrap gap-3 text-sm font-bold">
+            <a
+              href="#cost"
+              className="rounded-xl border border-orange-200 px-4 py-3 text-terracotta"
+            >
+              Tính chi phí
+            </a>
+            {room.occupancyStatus === "AVAILABLE" && (
+              <a
+                href="#visit"
+                className="rounded-xl bg-terracotta px-4 py-3 text-white"
+              >
+                Đặt lịch xem phòng
+              </a>
+            )}
+          </div>
           <p className="mt-4 whitespace-pre-line leading-7 text-espresso-muted">
             {room.description}
           </p>
@@ -277,7 +293,9 @@ export function RoomDetail() {
             </div>
           </div>
           <div className="mt-5 border-t border-orange-100 pt-5">
-            <h2 className="font-bold">Ước tính hàng tháng</h2>
+            <h2 id="cost" className="font-bold">
+              Ước tính hàng tháng
+            </h2>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <label className="text-xs">
                 Điện (kWh)
@@ -325,7 +343,9 @@ export function RoomDetail() {
               onSubmit={(event) => void bookViewing(event)}
               className="mt-6 space-y-3 border-t border-orange-100 pt-5"
             >
-              <h2 className="font-bold">Đặt lịch xem phòng</h2>
+              <h2 id="visit" className="font-bold">
+                Đặt lịch xem phòng
+              </h2>
               <p className="text-xs text-espresso-muted">
                 Chủ trọ sẽ nhận yêu cầu và xác nhận lịch. Email chỉ hiển thị cho
                 chủ trọ của phòng này.
@@ -372,6 +392,13 @@ export function RoomDetail() {
               {bookingReference && (
                 <p role="status" className="break-all text-sm text-olive">
                   Đã gửi yêu cầu. Mã tham chiếu: {bookingReference}
+                  <Link
+                    className="block font-bold underline"
+                    to="/viewing-status"
+                    state={{ id: bookingReference }}
+                  >
+                    Tra cứu lịch xem phòng
+                  </Link>
                 </p>
               )}
             </form>
@@ -379,7 +406,9 @@ export function RoomDetail() {
         </aside>
       </div>
       <section className="mt-10 rounded-2xl border border-orange-100 bg-white p-6">
-        <h2 className="text-2xl font-bold">Đánh giá phòng</h2>
+        <h2 id="reviews" className="text-2xl font-bold">
+          Đánh giá phòng
+        </h2>
         <p className="mt-2 text-sm text-espresso-muted">
           {reviews?.count
             ? `${reviews.count} đánh giá · Trung bình ${reviews.averageRating.toFixed(1)}/5`

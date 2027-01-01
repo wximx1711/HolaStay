@@ -18,6 +18,18 @@ import vn.holastay.user.UserAccountRepository;
 public class ViewingService {
   public record CreatedViewing(UUID id, String status) {}
 
+  public record GuestStatus(UUID roomId, Instant desiredAt, String status) {}
+
+  @Transactional(readOnly = true)
+  public GuestStatus lookup(UUID id, String email) {
+    ViewingRequest request =
+        requests
+            .findById(id)
+            .filter(r -> r.guestEmail.equalsIgnoreCase(email.trim()))
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    return new GuestStatus(request.roomId, request.desiredAt, request.status);
+  }
+
   public record OwnedViewing(
       UUID id,
       UUID roomId,
@@ -87,7 +99,9 @@ public class ViewingService {
       throw new ResponseStatusException(HttpStatus.CONFLICT, "Viewing already handled");
     }
     if (confirm
-        && (!"AVAILABLE".equals(room.occupancyStatus)
+        && (!room.visible
+            || !"APPROVED".equals(room.listingStatus)
+            || !"AVAILABLE".equals(room.occupancyStatus)
             || !request.desiredAt.isAfter(Instant.now()))) {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "Room or viewing time is no longer available");

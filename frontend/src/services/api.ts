@@ -187,7 +187,10 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function request<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
   const method = init.method?.toUpperCase() || "GET";
   const headers = new Headers(init.headers);
   if (init.body && !(init.body instanceof FormData))

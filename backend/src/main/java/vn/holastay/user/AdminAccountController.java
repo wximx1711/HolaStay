@@ -96,6 +96,10 @@ public class AdminAccountController {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "Admin accounts cannot be suspended here");
     }
+    if (target.status != UserAccount.Status.ACTIVE) {
+      throw new ResponseStatusException(
+          HttpStatus.CONFLICT, "Only active landlords can be suspended");
+    }
     target.status = UserAccount.Status.SUSPENDED;
     target.updatedAt = Instant.now();
     audit.record(principal.getName(), "LANDLORD_SUSPENDED", "USER", id);

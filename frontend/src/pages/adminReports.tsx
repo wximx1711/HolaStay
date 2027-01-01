@@ -12,7 +12,7 @@ const reasons: Record<string, string> = {
   OTHER: "Vấn đề khác",
 };
 
-export function AdminReports() {
+export function AdminReports({ onChange }: { onChange: () => Promise<void> }) {
   const [items, setItems] = useState<RoomReport[]>([]);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -39,6 +39,7 @@ export function AdminReports() {
     setBusy(true);
     try {
       await api.decideRoomReport(target.id, action, notes.trim());
+      void onChange();
       if (items.length === 1 && page > 0) setPage(page - 1);
       else await load();
       setTarget(null);
