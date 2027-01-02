@@ -84,3 +84,9 @@ The test checks guest visibility before and after moderation, appointment confir
 Run `node frontend/e2e/workspaces.mjs` against the local UI at 127.0.0.1:5173 with QA_ADMIN_EMAIL, QA_ADMIN_PASSWORD, QA_LANDLORD_EMAIL and QA_LANDLORD_PASSWORD supplied through the process environment. Use a landlord with at least one listing. The script signs in with separate browser contexts, exercises the empty result and filter reset, switches between all dashboard sections at five viewport widths and checks for horizontal overflow. It does not publish, delete or modify any listing.
 
 The finder browser test expects at least two available, verified map records with photos. It checks that the featured link changes with the photo and returns to the original room.
+
+### Room details and editor permissions
+
+Run `node frontend/e2e/details.mjs` with the same four local QA variables as workspaces.mjs. Fixtures include one public room from the signed-in landlord, one public room from a different landlord, and one map listing with at least two photos. The script checks both layouts at five widths, inventory access and deep links to the correct editor for each role. It does not submit changes.
+
+The PostgreSQL tests perform transactional updates on holastay_test. Landlord edits hide the listing until resubmission and approval. Admin edits keep publication status and invalidate prior verification. A pending verification must be reviewed first. Imported map records have no owner relationship and remain admin-managed.

@@ -27,6 +27,20 @@ public class AdminRoomController {
     this.audit = audit;
   }
 
+  @GetMapping("/inventory")
+  public Page<ManagedRoom> inventory(@RequestParam(defaultValue = "0") int page) {
+    return service.inventory(page);
+  }
+
+  @org.springframework.web.bind.annotation.PutMapping("/{id}")
+  @Transactional
+  public ManagedRoom edit(
+      @PathVariable UUID id, @Valid @RequestBody RoomDtos.CreateRoom request, Principal principal) {
+    ManagedRoom result = service.adminEdit(id, request);
+    audit.record(principal.getName(), "ROOM_EDITED", "ROOM", id);
+    return result;
+  }
+
   @GetMapping
   public Page<ManagedRoom> pending(
       @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "12") int size) {

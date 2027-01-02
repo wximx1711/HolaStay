@@ -95,7 +95,10 @@ function Layout({
           <Route path="/" element={<Landing />} />
           <Route path="/rooms" element={<Discovery />} />
           <Route path="/viewing-status" element={<ViewingStatus />} />
-          <Route path="/rooms/:id" element={<RoomDetail />} />
+          <Route
+            path="/rooms/:id"
+            element={<RoomDetail role={account?.role} />}
+          />
           <Route path="/moving" element={<MovingPage />} />
           <Route
             path="/account"

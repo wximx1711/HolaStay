@@ -2,17 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { request } from "../services/api";
 import { toast } from "../components/toast";
 import { message } from "../utils/format";
-type RecordData = {
-  id: number;
-  name: string;
-  category: string | null;
-  amenities: string | null;
-  price: number | null;
-  maxPrice: number | null;
-  lat: number;
-  lng: number;
-  photos: number[];
-};
+import type { RefListing as RecordData } from "../services/catalog";
 export function AdminReferences() {
   const [rows, setRows] = useState<RecordData[]>([]);
   const [item, setItem] = useState<RecordData>();
@@ -29,7 +19,11 @@ export function AdminReferences() {
     let active = true;
     request<RecordData[]>("/api/v1/rooms/references")
       .then((data) => {
-        if (active) setRows(data);
+        if (active) {
+          setRows(data);
+          const id = new URLSearchParams(window.location.search).get("room");
+          if (id) setItem(data.find((r) => String(r.id) === id));
+        }
       })
       .catch((err) => toast.error(message(err)));
     return () => {
@@ -58,6 +52,13 @@ export function AdminReferences() {
           lng: val("lng"),
           price: val("price"),
           maxPrice: val("maxPrice"),
+          capacity: val("capacity"),
+          bedrooms: val("bedrooms"),
+          bathrooms: val("bathrooms"),
+          sizeM2: val("sizeM2"),
+          depositVnd: val("depositVnd"),
+          available:
+            d.get("available") === "" ? null : d.get("available") === "true",
         }),
       });
       toast.success("Đã lưu vị trí trên bản đồ.");
@@ -77,7 +78,7 @@ export function AdminReferences() {
       <h2 className="text-xl font-bold">Quản lý trọ trên bản đồ</h2>
       <p className="my-3 text-sm">
         Tin tham khảo hiển thị công khai ngay khi lưu. Không nhập thông tin liên
-        hệ riêng tư.
+        hệ riêng tư. Khi chỉnh sửa, nhãn xác minh sẽ được gỡ.
       </p>
       <div className="grid gap-5 md:grid-cols-2">
         <div>
@@ -142,6 +143,11 @@ export function AdminReferences() {
             <div className="flex justify-between">
               <b>{item ? "Sửa tin" : "Thêm trọ"}</b>
               {item && (
+                <a className="underline" href={"/rooms/ref-" + item.id}>
+                  Xem tin
+                </a>
+              )}
+              {item && (
                 <button
                   type="button"
                   disabled={busy}
@@ -170,6 +176,41 @@ export function AdminReferences() {
                 />
               </label>
             ))}
+            <label>
+              Mô tả
+              <textarea
+                name="description"
+                maxLength={2000}
+                defaultValue={item?.description ?? ""}
+                className="block w-full rounded-lg border p-2"
+              />
+            </label>
+            <label>
+              Tình trạng
+              <select
+                name="available"
+                defaultValue={
+                  item?.available == null ? "" : String(item.available)
+                }
+                className="block w-full border p-2"
+              >
+                <option value="">Chưa rõ</option>
+                <option value="true">Còn phòng</option>
+                <option value="false">Đã thuê</option>
+              </select>
+            </label>
+            <label>
+              Diện tích (m²)
+              <input
+                type="number"
+                name="sizeM2"
+                min="0.01"
+                max="99999"
+                step="0.01"
+                defaultValue={item?.sizeM2 ?? ""}
+                className="block w-full border p-2"
+              />
+            </label>
             <datalist id="categories">
               {[...new Set(rows.map((r) => r.category))].map(
                 (x) => x && <option key={x}>{x}</option>,
@@ -179,6 +220,10 @@ export function AdminReferences() {
               [
                 ["lat", "Vĩ độ", 20.975, 21.06],
                 ["lng", "Kinh độ", 105.47, 105.565],
+                ["capacity", "Sức chứa (người)", 1, 100],
+                ["bedrooms", "Phòng ngủ", 0, 100],
+                ["bathrooms", "Phòng tắm", 0, 100],
+                ["depositVnd", "Tiền cọc (đ)", 0, 1e9],
                 ["price", "Giá từ (đ)", 0, 1e9],
                 ["maxPrice", "Giá đến (đ)", 0, 1e9],
               ] as const
@@ -189,8 +234,8 @@ export function AdminReferences() {
                   type="number"
                   min={min}
                   max={max}
-                  required={min > 0}
-                  step={min ? "any" : 1}
+                  required={k === "lat" || k === "lng"}
+                  step={k === "lat" || k === "lng" ? "any" : 1}
                   name={k}
                   defaultValue={item?.[k] ?? ""}
                   className="block w-full rounded-lg border p-2"

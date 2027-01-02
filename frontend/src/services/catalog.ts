@@ -15,6 +15,9 @@ export type RefListing = {
   bedrooms: number | null;
   bathrooms: number | null;
   available: boolean | null;
+  description: string | null;
+  sizeM2: number | null;
+  depositVnd: number | null;
   dataVerified: boolean;
 };
 export const referencePath = "/api/v1/rooms/references";
@@ -31,7 +34,7 @@ export type CatalogRoom =
       area: string;
       address: string;
       rentVnd: number | null;
-      sizeM2: null;
+      sizeM2: number | null;
       occupancyStatus: string;
       verificationStatus: string;
       imageIds: string[];
@@ -60,7 +63,7 @@ export function asRoom(r: RefListing): CatalogRoom {
     title: r.name,
     area: "Hòa Lạc",
     address: r.category || "",
-    sizeM2: null,
+    sizeM2: r.sizeM2,
     rentVnd: r.price,
     occupancyStatus:
       r.available == null ? "UNKNOWN" : r.available ? "AVAILABLE" : "OCCUPIED",

@@ -39,7 +39,7 @@ try {
     const links = await page.$$eval(".workspace nav a", (anchors) =>
       anchors.map((a) => a.hash),
     );
-    assert.equal(links.length, role === "ADMIN" ? 8 : 4);
+    assert.equal(links.length, role === "ADMIN" ? 9 : 4);
     for (const width of [375, 390, 768, 1280, 1440]) {
       await page.setViewport({ width, height: 850 });
       for (const hash of links) {

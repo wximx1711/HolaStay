@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
@@ -85,5 +86,24 @@ class RoomHttpSecurityTest {
   void logoutReturnsNoContent() throws Exception {
     mvc.perform(post("/api/v1/auth/logout").with(user("landlord").roles("LANDLORD")).with(csrf()))
         .andExpect(status().isNoContent());
+  }
+
+  @Test
+  void onlyAdminsCanEditOtherListings() throws Exception {
+    String path = "/api/v1/admin/rooms/" + java.util.UUID.randomUUID();
+    mvc.perform(put(path).with(csrf())).andExpect(status().isUnauthorized());
+    mvc.perform(
+            put(path)
+                .with(user("landlord").roles("LANDLORD"))
+                .sessionAttr("HOLASTAY_AUTH_STAMP", SESSION_STAMP)
+                .with(csrf()))
+        .andExpect(status().isForbidden());
+    mvc.perform(put(path).with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
+    mvc.perform(
+            post("/api/v1/admin/references")
+                .with(user("landlord").roles("LANDLORD"))
+                .sessionAttr("HOLASTAY_AUTH_STAMP", SESSION_STAMP)
+                .with(csrf()))
+        .andExpect(status().isForbidden());
   }
 }

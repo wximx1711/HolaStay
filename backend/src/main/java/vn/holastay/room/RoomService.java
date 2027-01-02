@@ -188,11 +188,40 @@ public class RoomService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     if (!target.ownerId.equals(ownerId(email)))
       throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+    return applyChanges(room, request, false);
+  }
+
+  @Transactional(readOnly = true)
+  public boolean owns(String email, UUID id) {
+    return rooms
+        .findById(id)
+        .flatMap(r -> properties.findById(r.propertyId))
+        .map(p -> p.ownerId.equals(ownerId(email)))
+        .orElse(false);
+  }
+
+  @Transactional(readOnly = true)
+  public Page<ManagedRoom> inventory(int page) {
+    return rooms
+        .findAll(PageRequest.of(Math.max(0, page), 12, Sort.by("createdAt", "id").descending()))
+        .map(this::managedDto);
+  }
+
+  @Transactional
+  public ManagedRoom adminEdit(UUID id, CreateRoom request) {
+    Room room =
+        rooms.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    if (!room.propertyId.equals(request.propertyId()))
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+    return applyChanges(room, request, true);
+  }
+
+  private ManagedRoom applyChanges(Room room, CreateRoom request, boolean admin) {
     if ("PENDING".equals(room.verificationStatus)) {
       throw new ResponseStatusException(
           HttpStatus.CONFLICT, "Complete verification review before editing");
     }
-    room.propertyId = target.id;
+    room.propertyId = request.propertyId();
     room.title = request.title().trim();
     room.description = request.description().trim();
     room.roomType = request.roomType().trim();
@@ -205,10 +234,12 @@ public class RoomService {
     room.internetVnd = request.internetVnd();
     room.serviceVnd = request.serviceVnd();
     room.parkingVnd = request.parkingVnd();
-    room.listingStatus = "DRAFT";
-    room.visible = false;
+    if (!admin) {
+      room.listingStatus = "DRAFT";
+      room.visible = false;
+      room.moderationReason = null;
+    }
     room.verificationStatus = "UNVERIFIED";
-    room.moderationReason = null;
     room.updatedAt = java.time.Instant.now();
     return managedDto(room);
   }

@@ -24,6 +24,7 @@ const icons: Record<string, LucideIcon> = {
   "#report-queue": Flag,
   "#moving-management": Truck,
   "#account-management": UsersRound,
+  "#inventory": Building2,
   "#references": MapPinned,
   "#audit-log": FileClock,
   "#my-rooms": DoorOpen,

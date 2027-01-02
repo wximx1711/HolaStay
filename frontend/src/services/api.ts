@@ -446,7 +446,16 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(data),
     }),
-  ownedRooms: () => request<Page<ManagedRoom>>("/api/v1/landlord/rooms"),
+  ownedRooms: async () => {
+    const rooms: ManagedRoom[] = [];
+    for (let page = 0; ; page++) {
+      const result = await request<Page<ManagedRoom>>(
+        "/api/v1/landlord/rooms?size=30&page=" + page,
+      );
+      rooms.push(...result.content);
+      if (page + 1 >= result.page.totalPages) return rooms;
+    }
+  },
   createRoom: (data: RoomInput) =>
     request<ManagedRoom>("/api/v1/landlord/rooms", {
       method: "POST",

@@ -26,6 +26,11 @@ public class LandlordRoomController {
     this.service = service;
   }
 
+  @GetMapping("/{id}/ownership")
+  public boolean owns(@PathVariable UUID id, Principal principal) {
+    return service.owns(principal.getName(), id);
+  }
+
   @GetMapping
   public Page<ManagedRoom> list(
       Principal principal,

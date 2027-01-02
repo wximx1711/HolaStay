@@ -53,6 +53,7 @@ class RoomPostgresIntegrationTest {
   @Autowired private UserAccountRepository accounts;
   @Autowired private PropertyRepository properties;
   @Autowired private RoomService service;
+  @Autowired private AdminRoomController inventory;
   @Autowired private VerificationService verification;
   @Autowired private ViewingService viewing;
   @Autowired private MediaService media;
@@ -378,6 +379,12 @@ class RoomPostgresIntegrationTest {
     assertThrows(
         ResponseStatusException.class,
         () -> service.update("integration-other@holastay.example.invalid", draft.id(), revised));
+    assertThat(service.owns(owner.email, draft.id())).isTrue();
+    assertThat(service.owns("integration-other@holastay.example.invalid", draft.id())).isFalse();
+    assertThat(inventory.edit(draft.id(), revised, () -> admin.email).title())
+        .isEqualTo(revised.title());
+    assertThat(service.publicRoom(draft.id()).title()).isEqualTo(revised.title());
+    assertThat(service.publicRoom(draft.id()).verificationStatus()).isEqualTo("UNVERIFIED");
     assertThat(service.update(owner.email, draft.id(), revised).listingStatus()).isEqualTo("DRAFT");
     assertThrows(ResponseStatusException.class, () -> service.publicRoom(draft.id()));
   }
@@ -414,5 +421,47 @@ class RoomPostgresIntegrationTest {
     assertThrows(
         ResponseStatusException.class,
         () -> moving.transition(admin.email, receipt.id(), "CONFIRMED", "Demo"));
+  }
+
+  @Autowired private ReferenceController references;
+
+  @Test
+  @Transactional
+  void referenceChangesReachPublicDetail() {
+    String name = "Test-" + java.util.UUID.randomUUID();
+    references.save(
+        new ReferenceController.Edit(
+            null,
+            name,
+            "Studio",
+            "Wifi",
+            21.01,
+            105.51,
+            1500000L,
+            2000000L,
+            "Public description",
+            new java.math.BigDecimal("21.50"),
+            0L,
+            2,
+            1,
+            1,
+            true));
+    var row =
+        references.references().stream()
+            .filter(r -> name.equals(r.name()))
+            .findFirst()
+            .orElseThrow();
+    assertThat(row.sizeM2()).isEqualByComparingTo("21.5");
+    assertThat(row.depositVnd()).isZero();
+    references.save(
+        new ReferenceController.Edit(
+            row.id(), name, "Studio", "Wifi", 21.01, 105.51, 1600000L, null, "Updated", null, null,
+            3, 2, 1, false));
+    var detail = references.detail(row.id());
+    assertThat(detail.description()).isEqualTo("Updated");
+    assertThat(detail.available()).isFalse();
+    assertThat(detail.capacity()).isEqualTo(3);
+    assertThat(detail.sizeM2()).isNull();
+    assertThat(detail.dataVerified()).isFalse();
   }
 }

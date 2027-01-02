@@ -1,3 +1,4 @@
+import { AdminInventory } from "./AdminInventory";
 import { Workspace } from "../components/Workspace";
 import { useDashboardSync } from "../components/useDashboardSync";
 import { label, message, money } from "../utils/format";
@@ -23,6 +24,7 @@ const declaredFee = (value: number | null) =>
   value === null ? "Chưa khai báo" : money(value);
 
 const sections = new Set([
+  "#inventory",
   "#pending-listings",
   "#verification-queue",
   "#review-queue",
@@ -193,6 +195,7 @@ export function AdminDashboard() {
         ["#report-queue", "Báo cáo tin", summary?.pendingReports],
         ["#moving-management", "Chuyển trọ", summary?.requestedMovingOrders],
         ["#account-management", "Tài khoản"],
+        ["#inventory", "Tất cả tin chủ trọ"],
         ["#references", "Trọ trên bản đồ"],
         ["#audit-log", "Nhật ký"],
       ]}
@@ -535,6 +538,7 @@ export function AdminDashboard() {
       {activeSection === "#account-management" && (
         <AdminAccounts onChange={refresh} />
       )}
+      {activeSection === "#inventory" && <AdminInventory />}
       {activeSection === "#references" && <AdminReferences />}
       {activeSection === "#audit-log" && <AdminAudit />}
       {approvalTarget && (

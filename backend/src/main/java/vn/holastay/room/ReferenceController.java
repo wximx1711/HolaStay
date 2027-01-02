@@ -52,6 +52,9 @@ public class ReferenceController {
       Integer bedrooms,
       Integer bathrooms,
       Boolean available,
+      String description,
+      java.math.BigDecimal sizeM2,
+      Long depositVnd,
       boolean dataVerified,
       Long[] photos) {}
 
@@ -88,6 +91,9 @@ public class ReferenceController {
                 rs.getObject("bedrooms", Integer.class),
                 rs.getObject("bathrooms", Integer.class),
                 rs.getObject("listed_available", Boolean.class),
+                rs.getString("description"),
+                rs.getBigDecimal("size_m2"),
+                rs.getObject("deposit_vnd", Long.class),
                 rs.getBoolean("data_verified"),
                 (Long[]) rs.getArray("photos").getArray()),
         id,
@@ -118,7 +124,14 @@ public class ReferenceController {
       @NotNull @DecimalMin("20.975") @DecimalMax("21.06") Double lat,
       @NotNull @DecimalMin("105.47") @DecimalMax("105.565") Double lng,
       @PositiveOrZero @Max(1000000000) Long price,
-      @PositiveOrZero @Max(1000000000) Long maxPrice) {}
+      @PositiveOrZero @Max(1000000000) Long maxPrice,
+      @Size(max = 2000) String description,
+      @DecimalMin("0.01") @DecimalMax("99999") @Digits(integer = 5, fraction = 2) java.math.BigDecimal sizeM2,
+      @PositiveOrZero @Max(1000000000) Long depositVnd,
+      @Min(1) @Max(100) Integer capacity,
+      @Min(0) @Max(100) Integer bedrooms,
+      @Min(0) @Max(100) Integer bathrooms,
+      Boolean available) {}
 
   @PostMapping("/api/v1/admin/references")
   @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -127,16 +140,23 @@ public class ReferenceController {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
     if (e.id() == null) {
       jdbc.update(
-          "INSERT INTO external_listings(name,category,amenities,latitude,longitude,min_price,max_price,edited) VALUES(?,?,?,?,?,?,?,true)",
+          "INSERT INTO external_listings(name,category,amenities,latitude,longitude,min_price,max_price,description,size_m2,deposit_vnd,capacity,bedrooms,bathrooms,listed_available,edited) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,true)",
           e.name().trim(),
           e.category(),
           e.amenities(),
           e.lat(),
           e.lng(),
           e.price(),
-          e.maxPrice());
+          e.maxPrice(),
+          e.description(),
+          e.sizeM2(),
+          e.depositVnd(),
+          e.capacity(),
+          e.bedrooms(),
+          e.bathrooms(),
+          e.available());
     } else if (jdbc.update(
-            "UPDATE external_listings SET name=?,category=?,amenities=?,latitude=?,longitude=?,min_price=?,max_price=?,data_verified=false,edited=true WHERE id=?",
+            "UPDATE external_listings SET name=?,category=?,amenities=?,latitude=?,longitude=?,min_price=?,max_price=?,description=?,size_m2=?,deposit_vnd=?,capacity=?,bedrooms=?,bathrooms=?,listed_available=?,data_verified=false,edited=true WHERE id=?",
             e.name().trim(),
             e.category(),
             e.amenities(),
@@ -144,6 +164,13 @@ public class ReferenceController {
             e.lng(),
             e.price(),
             e.maxPrice(),
+            e.description(),
+            e.sizeM2(),
+            e.depositVnd(),
+            e.capacity(),
+            e.bedrooms(),
+            e.bathrooms(),
+            e.available(),
             e.id())
         == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
   }

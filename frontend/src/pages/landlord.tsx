@@ -1,3 +1,5 @@
+import { readRoomInput } from "../utils/readRoomInput";
+import { RoomEditor } from "../components/RoomEditor";
 import { Workspace } from "../components/Workspace";
 import { useDashboardSync } from "../components/useDashboardSync";
 import { label, message, money } from "../utils/format";
@@ -8,29 +10,9 @@ import {
   type ManagedRoom,
   type OwnedViewing,
   type Property,
-  type RoomInput,
 } from "../services/api";
 import { Empty, ErrorBox, Field } from "../components/common";
 import { toast } from "../components/toast";
-
-function readRoomInput(form: HTMLFormElement): RoomInput {
-  const data = new FormData(form);
-  return {
-    propertyId: String(data.get("propertyId")),
-    title: String(data.get("title")),
-    description: String(data.get("description")),
-    roomType: String(data.get("roomType")),
-    sizeM2: Number(data.get("sizeM2")),
-    maxOccupancy: Number(data.get("maxOccupancy")),
-    rentVnd: Number(data.get("rentVnd")),
-    depositVnd: Number(data.get("depositVnd")),
-    electricityVnd: Number(data.get("electricityVnd")),
-    waterVnd: Number(data.get("waterVnd")),
-    internetVnd: Number(data.get("internetVnd")),
-    serviceVnd: Number(data.get("serviceVnd")),
-    parkingVnd: Number(data.get("parkingVnd")),
-  };
-}
 
 const sections = new Set([
   "#create-property",
@@ -61,7 +43,7 @@ export function LandlordDashboard() {
         api.ownedViewings(),
       ]);
       setProperties(p);
-      setRooms(r.content);
+      setRooms(r);
       setViewings(v);
       setError("");
     } catch (err) {
@@ -78,7 +60,7 @@ export function LandlordDashboard() {
           if (propertiesResult.length === 0 && !window.location.hash) {
             setActiveSection("#create-property");
           }
-          setRooms(roomsResult.content);
+          setRooms(roomsResult);
           setViewings(viewingsResult);
         }
       })
@@ -170,15 +152,18 @@ export function LandlordDashboard() {
       "Đã cập nhật khu trọ. Các phòng liên quan cần được duyệt lại nếu thông tin thay đổi.",
     );
   };
+  const editId = new URLSearchParams(window.location.search).get("room");
   const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
-  const filtered = rooms.filter(
-    (r) =>
-      (!filter || filter === r.listingStatus) &&
-      r.title
-        .toLocaleLowerCase("vi")
-        .includes(query.trim().toLocaleLowerCase("vi")),
-  );
+  const filtered = [...rooms]
+    .sort((a, b) => Number(b.id === editId) - Number(a.id === editId))
+    .filter(
+      (r) =>
+        (!filter || filter === r.listingStatus) &&
+        r.title
+          .toLocaleLowerCase("vi")
+          .includes(query.trim().toLocaleLowerCase("vi")),
+    );
   const waiting = viewings.filter((v) => v.status === "PENDING").length;
   return (
     <Workspace
@@ -525,6 +510,14 @@ export function LandlordDashboard() {
                       {label(room.listingStatus)}
                     </span>
                     <h3 className="font-bold">{room.title}</h3>
+                    {room.visible && (
+                      <a
+                        href={"/rooms/" + room.id}
+                        className="text-sm text-terracotta underline"
+                      >
+                        Xem tin công khai
+                      </a>
+                    )}
                     <p className="mt-1 text-sm text-espresso-muted">
                       {money(room.rentVnd)} / tháng · {room.sizeM2} m²
                     </p>
@@ -559,131 +552,19 @@ export function LandlordDashboard() {
                   </select>
                 </label>
                 {room.verificationStatus !== "PENDING" && (
-                  <details className="mt-4 border-t border-orange-100 pt-3">
+                  <details
+                    open={editId === room.id}
+                    className="mt-4 border-t border-orange-100 pt-3"
+                  >
                     <summary className="cursor-pointer text-sm font-bold text-terracotta">
                       Chỉnh sửa thông tin và phí
                     </summary>
-                    <form
-                      onSubmit={(event) => updateRoom(event, room.id)}
-                      className="mt-3 grid gap-3 sm:grid-cols-2"
-                    >
-                      <label className="text-sm font-semibold sm:col-span-2">
-                        Khu trọ
-                        <select
-                          name="propertyId"
-                          defaultValue={room.propertyId}
-                          required
-                          className="mt-1 block w-full rounded-lg border p-2"
-                        >
-                          {properties.map((property) => (
-                            <option key={property.id} value={property.id}>
-                              {property.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="text-sm font-semibold sm:col-span-2">
-                        Tên phòng
-                        <input
-                          name="title"
-                          required
-                          maxLength={180}
-                          defaultValue={room.title}
-                          className="mt-1 block w-full rounded-lg border p-2"
-                        />
-                      </label>
-                      <label className="text-sm font-semibold sm:col-span-2">
-                        Mô tả
-                        <textarea
-                          name="description"
-                          required
-                          minLength={20}
-                          maxLength={2000}
-                          defaultValue={room.description}
-                          className="mt-1 block min-h-24 w-full rounded-lg border p-2"
-                        />
-                      </label>
-                      <label className="text-sm font-semibold">
-                        Loại phòng
-                        <input
-                          name="roomType"
-                          required
-                          maxLength={40}
-                          defaultValue={room.roomType}
-                          className="mt-1 block w-full rounded-lg border p-2"
-                        />
-                      </label>
-                      <label className="text-sm font-semibold">
-                        Diện tích (m²)
-                        <input
-                          name="sizeM2"
-                          type="number"
-                          required
-                          min="0.01"
-                          step="0.01"
-                          defaultValue={room.sizeM2}
-                          className="mt-1 block w-full rounded-lg border p-2"
-                        />
-                      </label>
-                      <label className="text-sm font-semibold">
-                        Số người tối đa
-                        <input
-                          name="maxOccupancy"
-                          type="number"
-                          required
-                          min="1"
-                          max="20"
-                          defaultValue={room.maxOccupancy}
-                          className="mt-1 block w-full rounded-lg border p-2"
-                        />
-                      </label>
-                      {(
-                        [
-                          "rentVnd",
-                          "depositVnd",
-                          "electricityVnd",
-                          "waterVnd",
-                          "internetVnd",
-                          "serviceVnd",
-                          "parkingVnd",
-                        ] as const
-                      ).map((key) => (
-                        <label key={key} className="text-sm font-semibold">
-                          {
-                            {
-                              rentVnd: "Giá thuê/tháng",
-                              depositVnd: "Tiền cọc",
-                              electricityVnd: "Điện/kWh",
-                              waterVnd: "Nước/m³",
-                              internetVnd: "Internet/tháng",
-                              serviceVnd: "Dịch vụ/tháng",
-                              parkingVnd: "Gửi xe/tháng",
-                            }[key]
-                          }{" "}
-                          (₫)
-                          <input
-                            name={key}
-                            type="number"
-                            required
-                            min="0"
-                            defaultValue={room[key] ?? 0}
-                            className="mt-1 block w-full rounded-lg border p-2"
-                          />
-                        </label>
-                      ))}
-                      {room.listingStatus === "APPROVED" && (
-                        <label className="flex gap-2 text-xs sm:col-span-2">
-                          <input type="checkbox" required />
-                          Tôi hiểu tin sẽ tạm ẩn và cần Admin duyệt lại.
-                        </label>
-                      )}
-                      <button
-                        disabled={busy}
-                        className="rounded-lg bg-terracotta px-4 py-2 text-sm font-bold text-white disabled:opacity-50 sm:col-span-2"
-                      >
-                        Lưu bản nháp
-                      </button>
-                    </form>
+                    <RoomEditor
+                      room={room}
+                      properties={properties}
+                      busy={busy}
+                      onSave={(event) => updateRoom(event, room.id)}
+                    />
                   </details>
                 )}
                 {room.imageIds.length > 0 &&
