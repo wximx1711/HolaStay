@@ -206,3 +206,9 @@ V12 separates verified Gmail recovery from ordinary usernames and other emails. 
 ### Hòa Lạc recreation map
 - Added 21 recreation pins (35 points total), activity filter and jump-to-place selector. Local OpenStreetMap extracts and published lake coordinates are attributed per record. Unnamed sports grounds use descriptive labels. Public access and opening hours remain unconfirmed.
 - Frontend typecheck, lint, format check, build passed. Edge e2e/places.mjs passed for 21/21 Leaflet popups and Google Maps outbound coordinates at 375px. Live Google Maps SDK not tested.
+
+## 2027-01-02 | HolaStay UI skill and guest search
+
+- Added the project-local holastay-ui-ux skill, MIT notice, offline search core and eight selected CSVs from nextlevelbuilder/ui-ux-pro-max-skill at 4904191fb2b6a56c90d6b8cd10c50462a578dd29. Checked lookup for six domains and both stack datasets. AGENTS.md points to this workflow.
+- Homepage now selects an available, data-verified map listing with photo and price when possible and uses the same catalog for the map. Improved search targets, skip navigation, reduced motion and image counts. No backend changes.
+- Local Mailpit restored, health UP. Frontend lint, format:check, typecheck and build passed. Edge finder.mjs passed keyboard skip, five widths, reduced motion and budget/keyword to detail. Public smoke passed 30 viewport checks and functional assertions. places.mjs passed 21 popups and outbound map coordinates. Desktop home reviewed visually. No new private dashboard or live Google SDK tests. No deployment.

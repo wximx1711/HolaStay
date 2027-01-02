@@ -1,7 +1,13 @@
 import { label, message } from "../utils/format";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight, Building2, MapPin, SlidersHorizontal } from "lucide-react";
+import {
+  Images,
+  ArrowRight,
+  Building2,
+  MapPin,
+  SlidersHorizontal,
+} from "lucide-react";
 import { catalog, cover, rent, type CatalogRoom } from "../services/catalog";
 import { Empty, ErrorBox } from "../components/common";
 
@@ -15,15 +21,21 @@ export function RoomCard({ room }: { room: CatalogRoom }) {
   return (
     <Link
       to={`/rooms/${room.id}`}
-      className="group block overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+      className="room-card group block overflow-hidden rounded-2xl border border-orange-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
     >
       {room.imageIds.length ? (
-        <img
-          src={cover(room)}
-          alt={`Ảnh ${room.title}`}
-          className="h-52 w-full object-cover"
-          loading="lazy"
-        />
+        <div className="relative">
+          <img
+            src={cover(room)}
+            alt=""
+            className="h-52 w-full object-cover"
+            loading="lazy"
+          />
+          <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/75 px-3 py-1 text-xs font-semibold text-white">
+            <Images size={15} aria-hidden="true" />
+            {room.imageIds.length} ảnh
+          </span>
+        </div>
       ) : (
         <div className="grid h-40 place-items-center bg-gradient-to-br from-orange-100 to-amber-50 text-terracotta">
           <Building2 size={44} />
@@ -58,8 +70,8 @@ export function RoomCard({ room }: { room: CatalogRoom }) {
           <div>
             <strong className="text-xl text-terracotta">{rent(room)}</strong>
             <span className="block text-xs text-espresso-muted">
-              / tháng {room.sizeM2 != null && " · " + room.sizeM2 + " m²"} ·{" "}
-              {room.imageIds.length} ảnh
+              {room.rentVnd != null && " / tháng"}{" "}
+              {room.sizeM2 != null && " · " + room.sizeM2 + " m²"}
             </span>
           </div>
           <ArrowRight size={20} className="text-terracotta" />
@@ -173,7 +185,7 @@ export function Discovery() {
       </div>
       <form
         onSubmit={applyFilters}
-        className="mb-7 grid gap-3 rounded-2xl border border-orange-100 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6"
+        className="room-filters mb-7 grid gap-3 rounded-2xl border border-orange-100 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6"
       >
         <label className="text-sm font-semibold lg:col-span-2">
           Từ khóa
@@ -256,7 +268,7 @@ export function Discovery() {
         </div>
       </form>
       <div className="mb-4 flex items-center justify-between gap-3 text-sm text-espresso-muted">
-        <span className="inline-flex items-center gap-2">
+        <span role="status" className="inline-flex items-center gap-2">
           <SlidersHorizontal size={16} />
           {loading ? "Đang tải..." : `${total} phòng phù hợp`}
         </span>
@@ -371,7 +383,7 @@ export function Discovery() {
                       compared.length >= 3 &&
                       !compared.some((item) => item.id === room.id)
                     }
-                    className="mt-2 w-full rounded-lg border border-orange-200 bg-white px-3 py-2 text-sm font-semibold text-terracotta disabled:opacity-50"
+                    className="mt-2 min-h-11 w-full rounded-lg border border-orange-200 aria-pressed:bg-terracotta aria-pressed:text-white bg-white px-3 py-2 text-sm font-semibold text-terracotta disabled:opacity-50"
                     aria-pressed={compared.some((item) => item.id === room.id)}
                   >
                     {compared.some((item) => item.id === room.id)

@@ -7,3 +7,6 @@ Keep React/Vite and Spring Boot/PostgreSQL as independent source modules and one
 All schema changes use new Flyway versions. Never edit an applied migration. No production demo seed or default admin. No secrets in source, `VITE_*` variables, logs or browser storage. Keep development/test/production databases separate.
 
 Run available build, lint, format and tests after each significant change; record exact results and remaining blockers in `docs/PROGRESS.md`. Do not report Docker, PostgreSQL integration, low-memory or deployment checks as passed unless actually run. Do not create a remote, deploy, or spend money without explicit authorization.
+
+## UI and UX
+For frontend UI work, read and apply [.agents/skills/holastay-ui-ux/SKILL.md](.agents/skills/holastay-ui-ux/SKILL.md). It contains the project design conventions, offline lookup commands and browser acceptance checklist.

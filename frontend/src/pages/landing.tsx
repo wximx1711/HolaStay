@@ -2,37 +2,53 @@ import { lazy, Suspense } from "react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Search, MapPin, ArrowRight } from "lucide-react";
-import { api, mediaUrl, type PublicRoom } from "../services/api";
-import { money } from "../utils/format";
+import { catalog, cover, rent, type CatalogRoom } from "../services/catalog";
 import { RoomCard } from "./discovery";
 const RoomMap = lazy(() =>
   import("../components/RoomMap").then((m) => ({ default: m.RoomMap })),
 );
 export function Landing() {
   const navigate = useNavigate();
-  const [rooms, setRooms] = useState<PublicRoom[] | null>(null);
+  const [results, setResults] = useState<Awaited<ReturnType<typeof catalog>>>();
+  const rooms = results?.content;
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    let active = true;
-    api
-      .rooms(new URLSearchParams("size=30"))
-      .then((data) => {
-        if (active) setRooms(data.content);
-      })
-      .catch(() => {
-        if (active) setFailed(true);
-      });
+    const channel = new BroadcastChannel("holastay-map");
+    let version = 0;
+    function refresh() {
+      const id = ++version;
+      catalog("")
+        .then((data) => {
+          if (id === version) {
+            setResults(data);
+            setFailed(false);
+          }
+        })
+        .catch(() => {
+          if (id === version) setFailed(true);
+        });
+    }
+    refresh();
+    channel.onmessage = refresh;
     return () => {
-      active = false;
+      version++;
+      channel.close();
     };
   }, []);
   const available = rooms?.filter((r) => r.occupancyStatus === "AVAILABLE");
-  const hero = available?.find((room) => room.imageIds.length);
+  const hero =
+    available?.find(
+      (room) =>
+        "reference" in room &&
+        room.reference.dataVerified &&
+        room.imageIds.length &&
+        room.rentVnd != null,
+    ) ?? available?.find((room) => room.imageIds.length);
   const candidates = (available ?? [])
     .filter((room) => room !== hero)
-    .sort((a, b) => a.rentVnd - b.rentVnd);
+    .sort((a, b) => (a.rentVnd ?? Infinity) - (b.rentVnd ?? Infinity));
   const areas = new Set([hero?.area]);
-  const picks: PublicRoom[] = [];
+  const picks: CatalogRoom[] = [];
   for (const room of candidates) {
     if (areas.has(room.area)) continue;
     areas.add(room.area);
@@ -56,10 +72,12 @@ export function Landing() {
             <span className="text-terracotta">vừa ngân sách.</span>
           </h1>
           <p className="max-w-md leading-7 text-espresso-muted">
-            So sánh giá thuê, tính cả điện nước và đặt lịch xem phòng mà không
-            cần tài khoản.
+            Xem ảnh, so sánh giá thuê và khám phá tiện ích quanh phòng. Không
+            cần đăng nhập.
           </p>
           <form
+            role="search"
+            aria-label="Tìm phòng trọ"
             className="finder"
             onSubmit={(e) => {
               e.preventDefault();
@@ -71,12 +89,12 @@ export function Landing() {
             }}
           >
             <label>
-              Tên phòng hoặc khu trọ
+              Phòng hoặc khu trọ
               <input
                 name="keyword"
                 type="search"
                 maxLength={100}
-                placeholder="Nhập tên để tìm"
+                placeholder="Ví dụ: Tân Xã"
               />
             </label>
             <label>
@@ -110,12 +128,13 @@ export function Landing() {
         </div>
         {hero ? (
           <Link to={"/rooms/" + hero.id} className="feature">
-            <img alt={hero.title} src={mediaUrl(hero.imageIds[0])} />
+            <img alt={hero.title} fetchPriority="high" src={cover(hero)} />
             <div>
-              <span>
-                {hero.area} · {hero.sizeM2} m²
-              </span>
-              <strong>{money(hero.rentVnd)} / tháng</strong>
+              <span>{hero.title}</span>
+              <strong>
+                {rent(hero)}
+                {hero.rentVnd != null && " / tháng"}
+              </strong>
             </div>
             <ArrowRight aria-label="Xem phòng" />
           </Link>
@@ -135,9 +154,9 @@ export function Landing() {
           Phóng gần để xem giá thuê và ảnh phòng. Chọn một vị trí để khám phá
           các điểm đi chơi gần đó.
         </p>
-        {rooms ? (
+        {results ? (
           <Suspense fallback={<p>Đang tải bản đồ…</p>}>
-            <RoomMap rooms={rooms} />
+            <RoomMap rooms={results.managed} references={results.references} />
           </Suspense>
         ) : failed ? (
           <Link to="/rooms">Mở danh sách phòng</Link>

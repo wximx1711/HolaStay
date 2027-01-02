@@ -30,6 +30,9 @@ function Layout({
 }) {
   return (
     <div className="min-h-screen bg-soft-ivory-light text-dark-espresso">
+      <a className="skip-link" href="#main-content">
+        Bỏ qua điều hướng
+      </a>
       <header className="sticky top-0 z-20 border-b border-orange-100 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-3">
           <Brand />
@@ -87,7 +90,7 @@ function Layout({
           </nav>
         </div>
       </header>
-      <main>
+      <main id="main-content" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/rooms" element={<Discovery />} />
