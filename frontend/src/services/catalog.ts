@@ -26,7 +26,7 @@ export const referencePhoto = (id: number) =>
   referencePath +
   "/photos/" +
   id +
-  "?v=2";
+  "?v=3";
 export type CatalogRoom =
   | PublicRoom
   | {

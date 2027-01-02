@@ -229,3 +229,8 @@ V12 separates verified Gmail recovery from ordinary usernames and other emails. 
 - OpenCV matched and restored the requested mark in 1,102 of 1,103 local map photos. The unmatched JPEG and managed room media were left unchanged. Backup, originals, processed files and rollback data are in ignored scratch storage. No photo content is in this commit.
 - Verified original dimensions and unchanged pixels outside the inpaint masks. Inpainting estimates occluded details. Lossless WebP grew the map catalog to 612,530,579 bytes. HTTP SHA-256 verification matched all 1,103 photos across 199 listings.
 - Versioned image URLs to invalidate browser caches. Format, lint, typecheck and build passed. After a grouped-pin navigation timeout, the Edge catalog test now checks click visibility before activating the link. Rerun passed 203 cards, 199 map listings, 144 locations and gallery navigation. No production deployment.
+
+### Photo revalidation follow-up
+- Matched the reported crop to original photo 1064. Live image bytes matched the cleaned local copy. The previous one-day cache policy could retain old content at the same URL. Added content-based ETags, mandatory revalidation and a fresh URL version after backend restart.
+- Rechecked all 1,103 HTTP responses against the manifest. A multiscale full-frame scan and visual review of the 12 strongest candidate regions found no further matching logo. No additional inpainting performed. Edge displayed all four images of listing 1 and reloaded the gallery. Verified all four ETags and conditional 304s.
+- Spotless and Maven verify passed 28/28. Frontend format, lint, typecheck, build, 30 responsive checks and catalog navigation passed. No deployment.

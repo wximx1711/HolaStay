@@ -427,7 +427,7 @@ class RoomPostgresIntegrationTest {
 
   @Test
   @Transactional
-  void referenceChangesReachPublicDetail() {
+  void referenceChangesReachPublicDetail() throws Exception {
     String name = "Test-" + java.util.UUID.randomUUID();
     references.save(
         new ReferenceController.Edit(
@@ -463,5 +463,17 @@ class RoomPostgresIntegrationTest {
     assertThat(detail.capacity()).isEqualTo(3);
     assertThat(detail.sizeM2()).isNull();
     assertThat(detail.dataVerified()).isFalse();
+    byte[] png =
+        Base64.getDecoder()
+            .decode(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9YpK9mEAAAAASUVORK5CYII=");
+    references.upload(row.id(), new MockMultipartFile("file", "room.png", "image/png", png));
+    long photo = references.detail(row.id()).photos()[0];
+    var response = references.image(photo);
+    assertThat(response.getHeaders().getCacheControl()).contains("no-cache", "must-revalidate");
+    assertThat(response.getHeaders().getETag())
+        .contains(
+            java.util.HexFormat.of()
+                .formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(png)));
   }
 }

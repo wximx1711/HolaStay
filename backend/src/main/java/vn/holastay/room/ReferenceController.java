@@ -3,7 +3,6 @@ package vn.holastay.room;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import org.springframework.http.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -104,10 +103,11 @@ public class ReferenceController {
   public ResponseEntity<byte[]> image(@PathVariable long id) {
     return jdbc
         .query(
-            "SELECT mime,content FROM external_photos WHERE id=?",
+            "SELECT mime,content,encode(sha256(content),'hex') FROM external_photos WHERE id=?",
             (rs, n) ->
                 ResponseEntity.ok()
-                    .cacheControl(CacheControl.maxAge(1, TimeUnit.DAYS))
+                    .cacheControl(CacheControl.noCache().mustRevalidate())
+                    .eTag(rs.getString(3))
                     .contentType(MediaType.parseMediaType(rs.getString(1)))
                     .body(rs.getBytes(2)),
             id)
