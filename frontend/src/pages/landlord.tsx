@@ -1,3 +1,4 @@
+import { Workspace } from "../components/Workspace";
 import { useDashboardSync } from "../components/useDashboardSync";
 import { label, message, money } from "../utils/format";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -169,53 +170,54 @@ export function LandlordDashboard() {
       "Đã cập nhật khu trọ. Các phòng liên quan cần được duyệt lại nếu thông tin thay đổi.",
     );
   };
+  const [filter, setFilter] = useState("");
+  const [query, setQuery] = useState("");
+  const filtered = rooms.filter(
+    (r) =>
+      (!filter || filter === r.listingStatus) &&
+      r.title
+        .toLocaleLowerCase("vi")
+        .includes(query.trim().toLocaleLowerCase("vi")),
+  );
+  const waiting = viewings.filter((v) => v.status === "PENDING").length;
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-3xl font-black">Quản lý nhà trọ</h1>
-      <p className="mt-2 text-espresso-muted">
-        Tạo khu trọ, thêm phòng và gửi tin cho Admin duyệt.
-      </p>
-      <nav
-        aria-label="Mục quản lý nhà trọ"
-        className="mt-6 flex flex-wrap gap-2 text-sm"
-      >
-        <a
-          href="#create-property"
-          onClick={() => setActiveSection("#create-property")}
-          aria-current={
-            activeSection === "#create-property" ? "page" : undefined
-          }
-          className={`rounded-full border px-4 py-2 font-semibold ${activeSection === "#create-property" ? "border-terracotta bg-terracotta text-white" : "border-orange-200 bg-white text-terracotta"}`}
-        >
-          Khu trọ ({properties.length})
-        </a>
-        <a
-          href="#create-room"
-          onClick={() => setActiveSection("#create-room")}
-          aria-current={activeSection === "#create-room" ? "page" : undefined}
-          className={`rounded-full border px-4 py-2 font-semibold ${activeSection === "#create-room" ? "border-terracotta bg-terracotta text-white" : "border-orange-200 bg-white text-terracotta"}`}
-        >
-          Tạo phòng
-        </a>
-        <a
-          href="#my-rooms"
-          onClick={() => setActiveSection("#my-rooms")}
-          aria-current={activeSection === "#my-rooms" ? "page" : undefined}
-          className={`rounded-full border px-4 py-2 font-semibold ${activeSection === "#my-rooms" ? "border-terracotta bg-terracotta text-white" : "border-orange-200 bg-white text-terracotta"}`}
-        >
-          Phòng của tôi ({rooms.length})
-        </a>
-        <a
-          href="#viewing-requests"
-          onClick={() => setActiveSection("#viewing-requests")}
-          aria-current={
-            activeSection === "#viewing-requests" ? "page" : undefined
-          }
-          className={`rounded-full border px-4 py-2 font-semibold ${activeSection === "#viewing-requests" ? "border-terracotta bg-terracotta text-white" : "border-orange-200 bg-white text-terracotta"}`}
-        >
-          Lịch xem ({viewings.length})
-        </a>
-      </nav>
+    <Workspace
+      active={activeSection}
+      select={setActiveSection}
+      action={
+        properties.length
+          ? ["#create-room", "Thêm phòng"]
+          : ["#create-property", "Tạo khu trọ"]
+      }
+      items={[
+        ["#my-rooms", "Phòng của tôi", rooms.length],
+        ["#viewing-requests", "Lịch xem", viewings.length],
+        ["#create-property", "Khu trọ", properties.length],
+        ["#create-room", "Tạo phòng"],
+      ]}
+      stats={[
+        [
+          "#my-rooms",
+          "Tổng số phòng",
+          rooms.length,
+          () => {
+            setQuery("");
+            setFilter("");
+          },
+        ],
+        ["#viewing-requests", "Lịch chờ xác nhận", waiting],
+        ["#create-property", "Khu trọ", properties.length],
+        [
+          "#my-rooms",
+          "Tin chờ duyệt",
+          rooms.filter((r) => r.listingStatus === "PENDING_REVIEW").length,
+          () => {
+            setQuery("");
+            setFilter("PENDING_REVIEW");
+          },
+        ],
+      ]}
+    >
       {error && (
         <div className="mt-5">
           <ErrorBox text={error} />
@@ -467,23 +469,69 @@ export function LandlordDashboard() {
         hidden={activeSection !== "#my-rooms"}
         className="mt-8 scroll-mt-24"
       >
-        <h2 className="mb-4 text-xl font-bold">Phòng của tôi</h2>
+        <div className="work-filter">
+          <input
+            type="search"
+            aria-label="Tìm phòng của tôi"
+            placeholder="Tìm theo tên phòng"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <select
+            aria-label="Trạng thái tin"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          >
+            <option value="">Tất cả trạng thái</option>
+            {[
+              ...new Set([
+                "PENDING_REVIEW",
+                ...rooms.map((r) => r.listingStatus),
+              ]),
+            ].map((status) => (
+              <option key={status} value={status}>
+                {label(status)}
+              </option>
+            ))}
+          </select>
+          <span role="status">{filtered.length} phòng</span>
+        </div>
         {rooms.length === 0 ? (
           <Empty text="Chưa có phòng nào." />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
-            {rooms.map((room) => (
+          <div className="grid gap-4 lg:grid-cols-2">
+            {!filtered.length && (
+              <button
+                className="text-terracotta underline"
+                onClick={() => {
+                  setQuery("");
+                  setFilter("");
+                }}
+              >
+                Không có kết quả · Xóa bộ lọc
+              </button>
+            )}
+            {filtered.map((room) => (
               <div
                 key={room.id}
                 className="rounded-2xl border border-orange-100 bg-white p-5"
               >
-                <h3 className="font-bold">{room.title}</h3>
-                <p className="mt-1 text-sm text-espresso-muted">
-                  {money(room.rentVnd)} / tháng · {room.sizeM2} m²
-                </p>
+                <div className="room-line">
+                  {room.imageIds.length > 0 && (
+                    <img alt="" src={mediaUrl(room.imageIds[0], "landlord")} />
+                  )}
+                  <div>
+                    <span data-status={room.listingStatus}>
+                      {label(room.listingStatus)}
+                    </span>
+                    <h3 className="font-bold">{room.title}</h3>
+                    <p className="mt-1 text-sm text-espresso-muted">
+                      {money(room.rentVnd)} / tháng · {room.sizeM2} m²
+                    </p>
+                  </div>
+                </div>
                 <p className="mt-2 text-sm">
-                  Tin đăng: <strong>{label(room.listingStatus)}</strong> · Xác
-                  minh: <strong>{label(room.verificationStatus)}</strong>
+                  Xác minh: <strong>{label(room.verificationStatus)}</strong>
                 </p>
                 {room.moderationReason && (
                   <p className="mt-2 text-sm text-red-700">
@@ -638,34 +686,37 @@ export function LandlordDashboard() {
                     </form>
                   </details>
                 )}
-                {room.imageIds.length > 0 && (
-                  <div className="mt-3 flex gap-2 overflow-x-auto">
-                    {room.imageIds.map((imageId) => (
-                      <div key={imageId} className="shrink-0">
-                        <img
-                          src={mediaUrl(imageId, "landlord")}
-                          alt={`Ảnh ${room.title}`}
-                          className="h-20 w-24 rounded-lg object-cover"
-                        />
-                        {(room.listingStatus === "DRAFT" ||
-                          room.listingStatus === "REJECTED") && (
-                          <button
-                            disabled={busy}
-                            onClick={() =>
-                              void run(
-                                () => api.deleteRoomImage(imageId),
-                                "Đã xóa ảnh.",
-                              )
-                            }
-                            className="mt-1 block text-xs font-semibold text-red-700 disabled:opacity-50"
-                          >
-                            Xóa ảnh
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
+                {room.imageIds.length > 0 &&
+                  (room.imageIds.length > 1 ||
+                    room.listingStatus === "DRAFT" ||
+                    room.listingStatus === "REJECTED") && (
+                    <div className="mt-3 flex gap-2 overflow-x-auto">
+                      {room.imageIds.map((imageId) => (
+                        <div key={imageId} className="shrink-0">
+                          <img
+                            src={mediaUrl(imageId, "landlord")}
+                            alt={`Ảnh ${room.title}`}
+                            className="h-20 w-24 rounded-lg object-cover"
+                          />
+                          {(room.listingStatus === "DRAFT" ||
+                            room.listingStatus === "REJECTED") && (
+                            <button
+                              disabled={busy}
+                              onClick={() =>
+                                void run(
+                                  () => api.deleteRoomImage(imageId),
+                                  "Đã xóa ảnh.",
+                                )
+                              }
+                              className="mt-1 block text-xs font-semibold text-red-700 disabled:opacity-50"
+                            >
+                              Xóa ảnh
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 {(room.listingStatus === "DRAFT" ||
                   room.listingStatus === "REJECTED") && (
                   <label className="mt-3 block text-sm font-semibold">
@@ -806,6 +857,6 @@ export function LandlordDashboard() {
           </div>
         )}
       </section>
-    </div>
+    </Workspace>
   );
 }

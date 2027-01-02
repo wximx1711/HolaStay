@@ -78,3 +78,9 @@ Admin account search follow-up: Maven Spotless/verify passed **24/24**, includin
 Run frontend/e2e/roles.mjs from the repository root using Node and Edge. This test writes listings, verification records and orders. Use an isolated test database schema with dev seed and a separate upload folder. Serve the test API on loopback port 18080 and proxy /api through Vite at 127.0.0.1 port 15173. Set QA_ADMIN_EMAIL, QA_ADMIN_PASSWORD, QA_LANDLORD_EMAIL and QA_LANDLORD_PASSWORD in the test process. Never point this test at a shared or production database. Use a fresh QA schema between suites.
 
 The test checks guest visibility before and after moderation, appointment confirmation by reference, a simulated inspection and moving order lookup. Separate manual scenarios cover rejection, reports, reviews and session revocation.
+
+### Dashboard presentation regression
+
+Run `node frontend/e2e/workspaces.mjs` against the local UI at 127.0.0.1:5173 with QA_ADMIN_EMAIL, QA_ADMIN_PASSWORD, QA_LANDLORD_EMAIL and QA_LANDLORD_PASSWORD supplied through the process environment. Use a landlord with at least one listing. The script signs in with separate browser contexts, exercises the empty result and filter reset, switches between all dashboard sections at five viewport widths and checks for horizontal overflow. It does not publish, delete or modify any listing.
+
+The finder browser test expects at least two available, verified map records with photos. It checks that the featured link changes with the photo and returns to the original room.

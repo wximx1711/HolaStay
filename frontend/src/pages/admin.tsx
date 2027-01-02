@@ -1,3 +1,4 @@
+import { Workspace } from "../components/Workspace";
 import { useDashboardSync } from "../components/useDashboardSync";
 import { label, message, money } from "../utils/format";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -181,82 +182,31 @@ export function AdminDashboard() {
     }
   };
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
-      <h1 className="text-3xl font-black">Quản trị HolaStay</h1>
-      <p className="mt-2 text-espresso-muted">
-        Theo dõi dữ liệu thật và xử lý các yêu cầu đang chờ.
-      </p>
-      {summary && (
-        <section
-          aria-label="Tổng quan hệ thống"
-          className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
-        >
-          {(
-            [
-              ["Phòng đang hiển thị", summary.publicRooms, "/rooms"],
-              [
-                "Chủ trọ hoạt động",
-                summary.activeLandlords,
-                "#account-management",
-              ],
-              ["Tin chờ duyệt", summary.pendingRooms, "#pending-listings"],
-              [
-                "Xác minh chờ xử lý",
-                summary.pendingVerifications,
-                "#verification-queue",
-              ],
-              ["Đánh giá chờ duyệt", summary.pendingReviews, "#review-queue"],
-              ["Báo cáo chờ xử lý", summary.pendingReports, "#report-queue"],
-              [
-                "Đơn chuyển trọ mới",
-                summary.requestedMovingOrders,
-                "#moving-management",
-              ],
-            ] as const
-          ).map(([title, count, href]) => (
-            <a
-              key={title}
-              href={href}
-              onClick={() => {
-                if (href.startsWith("#")) setActiveSection(href);
-              }}
-              className="rounded-2xl border border-orange-100 bg-white p-4 shadow-sm hover:border-terracotta"
-            >
-              <span className="block text-xs font-semibold text-espresso-muted">
-                {title}
-              </span>
-              <strong className="mt-2 block text-2xl text-terracotta">
-                {count}
-              </strong>
-            </a>
-          ))}
-        </section>
-      )}
-      <nav
-        aria-label="Mục quản trị"
-        className="mt-6 flex flex-wrap gap-2 text-sm"
-      >
-        {[
-          ["#pending-listings", `Tin chờ duyệt (${rooms.length})`],
-          ["#verification-queue", `Xác minh (${verifications.length})`],
-          ["#review-queue", `Đánh giá (${reviews.length})`],
-          ["#report-queue", "Báo cáo tin"],
-          ["#moving-management", "Chuyển trọ"],
-          ["#account-management", "Tài khoản"],
-          ["#references", "Trọ trên bản đồ"],
-          ["#audit-log", "Nhật ký"],
-        ].map(([href, text]) => (
-          <a
-            key={href}
-            href={href}
-            onClick={() => setActiveSection(href)}
-            aria-current={activeSection === href ? "page" : undefined}
-            className={`rounded-full border px-4 py-2 font-semibold hover:bg-orange-50 ${activeSection === href ? "border-terracotta bg-terracotta text-white hover:bg-terracotta" : "border-orange-200 bg-white text-terracotta"}`}
-          >
-            {text}
-          </a>
-        ))}
-      </nav>
+    <Workspace
+      admin
+      active={activeSection}
+      select={setActiveSection}
+      items={[
+        ["#pending-listings", "Tin chờ duyệt", summary?.pendingRooms],
+        ["#verification-queue", "Xác minh", summary?.pendingVerifications],
+        ["#review-queue", "Đánh giá", summary?.pendingReviews],
+        ["#report-queue", "Báo cáo tin", summary?.pendingReports],
+        ["#moving-management", "Chuyển trọ", summary?.requestedMovingOrders],
+        ["#account-management", "Tài khoản"],
+        ["#references", "Trọ trên bản đồ"],
+        ["#audit-log", "Nhật ký"],
+      ]}
+      stats={[
+        ["#pending-listings", "Tin chờ duyệt", summary?.pendingRooms],
+        ["#account-management", "Chủ trọ hoạt động", summary?.activeLandlords],
+        ["/rooms", "Tin của chủ trọ đang hiện", summary?.publicRooms],
+        [
+          "#moving-management",
+          "Đơn chuyển trọ mới",
+          summary?.requestedMovingOrders,
+        ],
+      ]}
+    >
       {error && (
         <div className="mt-5">
           <ErrorBox text={error} />
@@ -597,6 +547,6 @@ export function AdminDashboard() {
           onConfirm={() => void approve(approvalTarget)}
         />
       )}
-    </div>
+    </Workspace>
   );
 }
