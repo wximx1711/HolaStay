@@ -25,7 +25,8 @@ export const referencePhoto = (id: number) =>
   (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "") +
   referencePath +
   "/photos/" +
-  id;
+  id +
+  "?v=2";
 export type CatalogRoom =
   | PublicRoom
   | {

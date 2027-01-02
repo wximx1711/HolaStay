@@ -57,6 +57,24 @@ try {
     if (multi) {
       const link = '.leaflet-popup a[href="' + path + '"]';
       await page.waitForSelector(link);
+      await page.$eval(link, (el) =>
+        el.scrollIntoView({ block: "center", behavior: "instant" }),
+      );
+      await page.waitForFunction(
+        (selector) => {
+          const el = document.querySelector(selector);
+          if (!el) return false;
+          const box = el.getBoundingClientRect();
+          return el.contains(
+            document.elementFromPoint(
+              box.x + box.width / 2,
+              box.y + box.height / 2,
+            ),
+          );
+        },
+        {},
+        link,
+      );
       await page.click(link);
     }
     await page.waitForFunction(
@@ -73,7 +91,11 @@ try {
     await page.waitForFunction(
       (id) => {
         const img = document.querySelector("article img");
-        return img?.src.endsWith("/" + id) && img.naturalWidth > 0;
+        return (
+          img &&
+          new URL(img.src).pathname.endsWith("/" + id) &&
+          img.naturalWidth > 0
+        );
       },
       {},
       r.photos[1],
